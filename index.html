@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1c2430">
+<meta name="description" content="Unofficial offline colour and paint-quantity tool for a Tambour fan deck.">
+<title>צבעים · מניפת טמבור (לא רשמי)</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar">
+    <div class="titles">
+      <h1 id="appTitle" data-i18n="appTitle">צבעים</h1>
+      <p class="sub" id="appSub" data-i18n="appSub">מניפת טמבור · כלי לא רשמי</p>
+    </div>
+    <div class="top-actions">
+      <button id="aboutBtn" class="icon-btn" type="button" data-i18n-title="about" title="אודות">i</button>
+      <button id="langBtn" class="lang-btn" type="button" title="Language">EN</button>
+    </div>
+  </header>
+
+  <main id="main">
+
+    <!-- ========== COLOURS ========== -->
+    <section class="view" id="view-colours" data-view="colours">
+      <div class="searchwrap">
+        <input id="q" class="search" type="search" inputmode="search" autocomplete="off" autocapitalize="characters" spellcheck="false" data-i18n-ph="searchPh" placeholder="קוד או שם באנגלית…">
+        <button id="qClear" class="qclear" type="button" aria-label="clear">✕</button>
+      </div>
+      <p class="hint" id="hint"></p>
+      <div class="results" id="results"></div>
+    </section>
+
+    <!-- ========== COMPARE ========== -->
+    <section class="view" id="view-compare" data-view="compare" hidden>
+      <p class="hint" data-i18n="compareHint">שני צבעים זה מול זה. הקישו על משבצת כדי לבחור צבע.</p>
+      <div class="compare-grid">
+        <div class="cmp-slot" data-slot="a"></div>
+        <div class="cmp-slot" data-slot="b"></div>
+      </div>
+    </section>
+
+    <!-- ========== ROOM ========== -->
+    <section class="view" id="view-room" data-view="room" hidden>
+      <p class="hint" data-i18n="roomHint">תרשים חדר שטוח. הקישו על משטח כדי לשייך לו צבע. זהו תרשים, לא הדמיה.</p>
+      <div class="room-stage" id="roomStage"></div>
+      <div class="surface-list" id="surfaceList"></div>
+      <div class="card save-row">
+        <input id="paletteName" class="input" type="text" maxlength="40" data-i18n-ph="paletteNamePh" placeholder="שם הפלטה">
+        <button id="savePalette" class="btn primary" type="button" data-i18n="savePalette">שמירת פלטה</button>
+      </div>
+      <p class="toast" id="saveToast" hidden></p>
+    </section>
+
+    <!-- ========== CALCULATOR ========== -->
+    <section class="view" id="view-calc" data-view="calc" hidden>
+      <div class="card">
+        <h2 data-i18n="calcRoom">מידות החדר</h2>
+        <div class="grid3">
+          <label class="field"><span data-i18n="length">אורך (מ׳)</span><input id="cL" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label class="field"><span data-i18n="width">רוחב (מ׳)</span><input id="cW" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label class="field"><span data-i18n="height">גובה (מ׳)</span><input id="cH" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        </div>
+        <div class="grid4">
+          <label class="field"><span data-i18n="doors">דלתות</span><input id="cDoors" class="input" type="number" step="1" min="0" inputmode="numeric"></label>
+          <label class="field"><span data-i18n="doorW">רוחב דלת (מ׳)</span><input id="cDoorW" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label class="field"><span data-i18n="doorH">גובה דלת (מ׳)</span><input id="cDoorH" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        </div>
+        <div class="grid4">
+          <label class="field"><span data-i18n="windows">חלונות</span><input id="cWins" class="input" type="number" step="1" min="0" inputmode="numeric"></label>
+          <label class="field"><span data-i18n="winW">רוחב חלון (מ׳)</span><input id="cWinW" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label class="field"><span data-i18n="winH">גובה חלון (מ׳)</span><input id="cWinH" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+        </div>
+        <div class="grid3">
+          <label class="field"><span data-i18n="trimLen">אורך פסי גמר (מ׳)</span><input id="cTrimLen" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label class="field"><span data-i18n="trimH">גובה פס גמר (מ׳)</span><input id="cTrimH" class="input" type="number" step="0.01" min="0" inputmode="decimal"></label>
+          <label class="field"><span data-i18n="coats">שכבות צבע עליון</span><input id="cCoats" class="input" type="number" step="1" min="1" max="4" inputmode="numeric"></label>
+        </div>
+        <label class="check"><input id="cTextured" type="checkbox"> <span data-i18n="textured">משטח מחוספס (טיח/שפריץ) — חל על צבע חוץ מ.ד</span></label>
+        <div class="checks">
+          <label class="check"><input id="cIncCeil" type="checkbox"> <span data-i18n="incCeil">כולל תקרה</span></label>
+          <label class="check"><input id="cIncTrim" type="checkbox"> <span data-i18n="incTrim">כולל פסי גמר</span></label>
+          <label class="check"><input id="cIncDoors" type="checkbox"> <span data-i18n="incDoors">כולל דלתות</span></label>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2 data-i18n="calcPaint">צבע ופריימר</h2>
+        <label class="field"><span data-i18n="topcoat">צבע עליון</span><select id="cTop" class="input"></select></label>
+        <label class="field" id="cTopVarWrap"><span data-i18n="variant">גוון בסיס</span><select id="cTopVar" class="input"></select></label>
+        <label class="field"><span data-i18n="primer">פריימר</span><select id="cPrime" class="input"></select></label>
+        <label class="field" id="cPrimeVarWrap"><span data-i18n="variant">גוון בסיס</span><select id="cPrimeVar"></select></label>
+        <div class="grid3">
+          <label class="field"><span data-i18n="covTop">כיסוי עליון (מ״ר/ל׳)</span><input id="cCovTop" class="input" type="number" step="0.1" min="1" inputmode="decimal"></label>
+          <label class="field"><span data-i18n="covPrime">כיסוי פריימר (מ״ר/ל׳)</span><input id="cCovPrime" class="input" type="number" step="0.1" min="1" inputmode="decimal"></label>
+          <label class="field"><span data-i18n="canSizes">מידות פחיות (ל׳)</span><input id="cCanSizes" class="input" type="text" inputmode="decimal"></label>
+        </div>
+        <p class="micro" id="covNote"></p>
+      </div>
+
+      <div class="card" id="calcOut"></div>
+
+      <div class="card">
+        <div class="row-between">
+          <h2 data-i18n="shopping">רשימת קניות</h2>
+          <div class="btn-row">
+            <button id="copyList" class="btn" type="button" data-i18n="copy">העתקה</button>
+            <button id="saveList" class="btn" type="button" data-i18n="saveFile">שמירה לקובץ</button>
+          </div>
+        </div>
+        <pre id="shopList" class="shoplist"></pre>
+        <p class="toast" id="copyToast" hidden></p>
+      </div>
+    </section>
+
+    <!-- ========== PALETTES ========== -->
+    <section class="view" id="view-palettes" data-view="palettes" hidden>
+      <p class="hint" data-i18n="palettesHint">פלטות שמורות במכשיר. טעינה מחזירה את הצבעים לחדר.</p>
+      <div id="paletteList"></div>
+    </section>
+
+    <!-- ========== ABOUT ========== -->
+    <section class="view" id="view-about" data-view="about" hidden>
+      <div id="aboutBody"></div>
+    </section>
+
+  </main>
+
+  <nav class="tabbar" id="tabbar">
+    <button class="tab" data-nav="colours" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4.5 4.5"></path></svg>
+      <span data-i18n="navColours">צבעים</span>
+    </button>
+    <button class="tab" data-nav="compare" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="7.5" height="16" rx="1"></rect><rect x="13.5" y="4" width="7.5" height="16" rx="1"></rect></svg>
+      <span data-i18n="navCompare">השוואה</span>
+    </button>
+    <button class="tab" data-nav="room" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9.5L12 4l9 5.5V20H3z"></path><path d="M15 20v-6h3.5"></path></svg>
+      <span data-i18n="navRoom">חדר</span>
+    </button>
+    <button class="tab" data-nav="calc" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"></rect><path d="M8 7h8M8 11h2M12 11h2M16 11h.01M8 15h2M12 15h2M16 15h.01M8 18h6"></path></svg>
+      <span data-i18n="navCalc">מחשבון</span>
+    </button>
+    <button class="tab" data-nav="palettes" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="4.5"></circle><circle cx="15.5" cy="14.5" r="4.5"></circle></svg>
+      <span data-i18n="navPalettes">פלטות</span>
+    </button>
+  </nav>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+    <div class="modal-head">
+      <h2 id="modalTitle"></h2>
+      <button id="modalClose" class="icon-btn" type="button" aria-label="close">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody"></div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>

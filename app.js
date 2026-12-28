@@ -1,0 +1,957 @@
+'use strict';
+/* Tambour fan paint tool. Unofficial, offline-first. No accounts, no tracking. */
+
+const DATA_URL = { colours: 'colours.json', products: 'products.json' };
+const LS_KEY = 'tambour.v1';
+const PAL_KEY = 'tambour.palettes.v1';
+const SURFACES = ['walls', 'doorWall', 'door', 'ceiling', 'trim'];
+const DATA_DATE = '28 December 2026';
+
+const T = {
+  he: {
+    appTitle: 'צבעים', appSub: 'מניפת טמבור · כלי לא רשמי',
+    searchPh: 'קוד או שם באנגלית…',
+    hintInitial: '1,655 צבעים. הקלידו קוד (גם חלקי, למשל 1557) או שם באנגלית.',
+    resultsCount: 'תוצאות: {n}',
+    noResults: 'לא נמצא צבע מתאים. נסו קוד חלקי או שם באנגלית.',
+    noColourData: 'לא פורסם צבע לקוד הזה',
+    siblingNote: 'לקוד האח 1606P/T (BREATHLESS) מפורסם צבע #B1AAA7. זהו קוד נפרד, ולא הצבע של 1606P.',
+    sharedHex: 'אותו ערך הקס גם אצל: {list}',
+    code: 'קוד', nameEn: 'שם באנגלית', nameHe: 'שם בעברית', hex: 'הקס',
+    compareA: 'להשוואה א׳', compareB: 'להשוואה ב׳', assignTo: 'שיוך למשטח',
+    sourceLink: 'עמוד הצבע בטמבור',
+    disclaimerShort: 'הצבעים להמחשה בלבד. ייתכנו הבדלים בין המסך לצבע בפועל. בנקודת המכירה יש להסתמך על המניפה הפיזית.',
+    compareHint: 'שני צבעים זה מול זה. הקישו על משבצת כדי לבחור צבע.',
+    chooseColour: 'בחירת צבע', pick: 'בחירה', clear: 'ניקוי',
+    roomHint: 'תרשים חדר שטוח. הקישו על משטח או על שורה כדי לשייך צבע. זהו תרשים, לא הדמיה.',
+    paletteNamePh: 'שם הפלטה', savePalette: 'שמירת פלטה',
+    saved: 'הפלטה נשמרה.', savedEmpty: 'הפלטה נשמרה, אך אין בה צבעים עדיין.',
+    palettesHint: 'פלטות שמורות במכשיר. טעינה מחזירה את הצבעים לחדר.',
+    noPalettes: 'אין פלטות שמורות עדיין. שייכו צבעים בחדר ואז שמרו פלטה.',
+    load: 'טעינה', rename: 'שינוי שם', del: 'מחיקה', cancel: 'ביטול', ok: 'אישור',
+    paletteLoaded: 'הפלטה נטענה לחדר.',
+    renamePrompt: 'שם חדש לפלטה',
+    delConfirm: 'למחוק את הפלטה?',
+    walls: 'קירות', doorWall: 'קיר הדלת', door: 'דלת', ceiling: 'תקרה', trim: 'פסי גמר',
+    floor: 'רצפה (לא נצבעת)',
+    noColour: 'ללא צבע',
+    calcRoom: 'מידות החדר', length: 'אורך (מ׳)', width: 'רוחב (מ׳)', height: 'גובה (מ׳)',
+    doors: 'דלתות', doorW: 'רוחב דלת (מ׳)', doorH: 'גובה דלת (מ׳)',
+    windows: 'חלונות', winW: 'רוחב חלון (מ׳)', winH: 'גובה חלון (מ׳)',
+    trimLen: 'אורך פסי גמר (מ׳)', trimH: 'גובה פס גמר (מ׳)', coats: 'שכבות צבע עליון',
+    textured: 'משטח מחוספס (טיח/שפריץ), חל על סופרקריל מ.ד',
+    incCeil: 'כולל תקרה', incTrim: 'כולל פסי גמר', incDoors: 'כולל דלתות',
+    calcPaint: 'צבע ופריימר', topcoat: 'צבע עליון', primer: 'פריימר', variant: 'גוון בסיס',
+    covTop: 'כיסוי צבע עליון (מ״ר/ל׳)', covPrime: 'כיסוי פריימר (מ״ר/ל׳)',
+    canSizes: 'מידות פחיות (ל׳)',
+    areas: 'שטחים', wallGross: 'קירות (ברוטו)', openings: 'פחות פתחים (דלתות וחלונות)',
+    wallNet: 'קירות נטו', trimArea: 'פסי גמר', areaTotal: 'שטח לצבע עליון', areaPrimer: 'שטח לפריימר',
+    result: 'תוצאה', litres: 'ליטרים', cans: 'פחיות', litresShort: 'ל׳',
+    practical: 'מקדם מעשי 0.75 (הדפים מציינים כ-75% מהכיסוי המחושב)',
+    covUsed: 'כיסוי בשימוש', perTwoCoats: 'ליטר לשטח, מערכת שתי שכבות',
+    perOneCoat: 'ליטר לשטח, שכבה אחת',
+    badgeSheet: 'מהדף', badgeUnv: 'לא מאומת', badgeOverride: 'עקיפה',
+    canNote: 'מידות הפחיות הן ברירת מחדל לא מאומתת. עדכנו לפי מה שנמכר בחנות.',
+    doorNote: 'מידות דלת וחלון הן ברירת מחדל לא מאומתת. עדכנו למידות בפועל.',
+    trimNote: 'גובה פס גמר 0.08 מ׳ הוא ברירת מחדל לא מאומתת.',
+    texturedApplied: 'הופעל חצי כיסוי בגלל משטח מחוספס (סופרקריל מ.ד).',
+    texturedNotApplied: 'למוצר הזה אין נתון חצי כיסוי על משטח מחוספס, ולכן המתג לא משפיע.',
+    acrynolNote: 'אקרינול הוא לבן בלבד. הדף מציין שהוא אינו מחסל עובש קיים; יש לנקות קודם בתמיסת פטרייה.',
+    primeAreaNote: 'הפריימר מחושב על הקירות (והתקרה אם נבחרה), לא על פסי גמר ודלתות.',
+    shopping: 'רשימת קניות', copy: 'העתקה', saveFile: 'שמירה לקובץ', copied: 'הועתק ללוח.',
+    shopTitle: 'רשימת קניות לצביעה',
+    shopColours: 'צבעים', shopProducts: 'מוצרים', shopNote: 'הצבעים להמחשה בלבד. יש לאמת מול המניפה הפיזית בנקודת המכירה.',
+    noColoursAssigned: 'לא שויכו צבעים לחדר.',
+    about: 'אודות', navColours: 'צבעים', navCompare: 'השוואה', navRoom: 'חדר', navCalc: 'מחשבון', navPalettes: 'פלטות',
+    aboutTitle: 'אודות הכלי',
+    aboutWhat: 'כלי אישי לבחירת צבעים ולחישוב כמויות צבע ממניפת טמבור. עובד בלי אינטרנט לאחר הטעינה הראשונה. אין חשבונות, אין מעקב, אין פרסומות.',
+    aboutProv: 'מקור הנתונים',
+    aboutProvText: 'הצבעים אומתו מול נתוני המניפה של טמבור ב-28 בדצמבר 2026. נתוני הכיסוי נלקחו מהדפים הטכניים של טמבור שנקראו באותו יום. לכל מוצר מקושר הדף הטכני שלו.',
+    aboutColours: 'צבעים במאגר: {n}. שמות בעברית מופיעים רק היכן שטמבור מפרסמת אותם.',
+    aboutRules: 'כללי החישוב',
+    aboutRulesList: [
+      'כיסוי של צבע עליון בדף הטכני הוא לליטר עבור מערכת של שתי שכבות, ולא לשכבה אחת. פריימרים בדף הם לשכבה אחת.',
+      'מוחל מקדם מעשי של 0.75, כי הדפים מציינים שהכיסוי המעשי הוא כ-75% מהמחושב.',
+      'בסופרקריל מ.ד על משטח מחוספס הכיסוי כ-מחצית. אפשר לבחור זאת במחשבון.',
+      'אקרינול הוא לבן בלבד ואינו מחסל עובש קיים.'
+    ],
+    aboutLimits: 'מה הכלי לא עושה',
+    aboutLimitsList: [
+      'לא מחשב שטחים מפורטים כמו פתחים לא מלבניים, נישות או עמודים.',
+      'לא מחליף את הדף הטכני ולא את ייעוץ החנות.',
+      'לא מבטיח שהצבע על המסך זהה לצבע בפועל.'
+    ],
+    aboutAffil: 'כלי עצמאי ולא רשמי. לא הופק, לא אושר ולא בחסות טמבור. אין באתר לוגו של טמבור ולא נטען קשר כזה.',
+    aboutUnverified: 'מספרים שאינם מהדף הטכני מסומנים בממשק כלא מאומתים, ואפשר לעקוף את הכיסוי לכל מוצר.',
+    aboutInstall: 'אפשר להוסיף את הכלי למסך הבית מהתפריט של הדפדפן. לאחר הטעינה הראשונה הוא עובד גם בלי קליטה.',
+    version: 'גרסה'
+  },
+  en: {
+    appTitle: 'Colours', appSub: 'Tambour fan deck · unofficial tool',
+    searchPh: 'Code or English name…',
+    hintInitial: '1,655 colours. Type a code (partial is fine, e.g. 1557) or an English name.',
+    resultsCount: 'Results: {n}',
+    noResults: 'No match. Try a partial code or an English name.',
+    noColourData: 'No colour published for this code',
+    siblingNote: 'The sibling code 1606P/T (BREATHLESS) publishes #B1AAA7. That is a separate code, not the colour of 1606P.',
+    sharedHex: 'Same hex value also on: {list}',
+    code: 'Code', nameEn: 'English name', nameHe: 'Hebrew name', hex: 'Hex',
+    compareA: 'Compare A', compareB: 'Compare B', assignTo: 'Assign to surface',
+    sourceLink: 'Tambour colour page',
+    disclaimerShort: 'Colours are for illustration only. The screen may differ from the paint you get. Use the physical fan at the point of sale.',
+    compareHint: 'Two colours side by side. Tap a slot to pick a colour.',
+    chooseColour: 'Choose a colour', pick: 'Pick', clear: 'Clear',
+    roomHint: 'A flat room diagram. Tap a surface or a row to assign a colour. This is a diagram, not a simulation.',
+    paletteNamePh: 'Palette name', savePalette: 'Save palette',
+    saved: 'Palette saved.', savedEmpty: 'Palette saved, but it has no colours yet.',
+    palettesHint: 'Palettes are stored on this device. Loading one puts its colours back in the room.',
+    noPalettes: 'No saved palettes yet. Assign colours in the room, then save a palette.',
+    load: 'Load', rename: 'Rename', del: 'Delete', cancel: 'Cancel', ok: 'OK',
+    paletteLoaded: 'Palette loaded into the room.',
+    renamePrompt: 'New palette name',
+    delConfirm: 'Delete this palette?',
+    walls: 'Walls', doorWall: 'Door wall', door: 'Door', ceiling: 'Ceiling', trim: 'Trim',
+    floor: 'Floor (not painted)',
+    noColour: 'No colour',
+    calcRoom: 'Room measurements', length: 'Length (m)', width: 'Width (m)', height: 'Height (m)',
+    doors: 'Doors', doorW: 'Door width (m)', doorH: 'Door height (m)',
+    windows: 'Windows', winW: 'Window width (m)', winH: 'Window height (m)',
+    trimLen: 'Trim length (m)', trimH: 'Trim height (m)', coats: 'Topcoat coats',
+    textured: 'Textured surface (render/spritz), applies to Supercryl M.D',
+    incCeil: 'Include ceiling', incTrim: 'Include trim', incDoors: 'Include doors',
+    calcPaint: 'Paint and primer', topcoat: 'Topcoat', primer: 'Primer', variant: 'Base variant',
+    covTop: 'Topcoat coverage (m²/L)', covPrime: 'Primer coverage (m²/L)',
+    canSizes: 'Can sizes (L)',
+    areas: 'Areas', wallGross: 'Walls (gross)', openings: 'Less openings (doors and windows)',
+    wallNet: 'Walls net', trimArea: 'Trim', areaTotal: 'Topcoat area', areaPrimer: 'Primer area',
+    result: 'Result', litres: 'Litres', cans: 'Cans', litresShort: 'L',
+    practical: 'Practical factor 0.75 (sheets state about 75% of calculated)',
+    covUsed: 'Coverage used', perTwoCoats: 'per litre, two-coat system',
+    perOneCoat: 'per litre, one coat',
+    badgeSheet: 'sheet', badgeUnv: 'unverified', badgeOverride: 'override',
+    canNote: 'Can sizes are an unverified default. Adjust to what the shop sells.',
+    doorNote: 'Door and window sizes are an unverified default. Adjust to the real measurements.',
+    trimNote: 'Trim height of 0.08 m is an unverified default.',
+    texturedApplied: 'Half coverage applied for textured surface (Supercryl M.D).',
+    texturedNotApplied: 'This product has no half-coverage figure for textured surfaces, so the toggle does nothing.',
+    acrynolNote: 'Acrynol is white only. The sheet states it does not destroy existing mould; clean with a fungicide solution first.',
+    primeAreaNote: 'Primer is calculated on the walls (and ceiling if included), not on trim or doors.',
+    shopping: 'Shopping list', copy: 'Copy', saveFile: 'Save file', copied: 'Copied to clipboard.',
+    shopTitle: 'Paint shopping list',
+    shopColours: 'Colours', shopProducts: 'Products', shopNote: 'Colours are for illustration only. Check the physical fan at the point of sale.',
+    noColoursAssigned: 'No colours assigned to the room.',
+    about: 'About', navColours: 'Colours', navCompare: 'Compare', navRoom: 'Room', navCalc: 'Calculator', navPalettes: 'Palettes',
+    aboutTitle: 'About this tool',
+    aboutWhat: 'A personal tool for picking colours from a Tambour fan deck and working out how much paint to buy. It runs offline after the first load. No accounts, no tracking, no ads.',
+    aboutProv: 'Where the data comes from',
+    aboutProvText: 'The colours were verified against Tambour fan data on 28 December 2026. The coverage figures come from Tambour technical sheets read the same day. Each product links to its own sheet.',
+    aboutColours: 'Colours in the dataset: {n}. Hebrew names appear only where Tambour publishes one.',
+    aboutRules: 'How the numbers work',
+    aboutRulesList: [
+      'A topcoat coverage figure on the sheet is per litre for the two-coat system, not per coat. Primer figures are per single coat.',
+      'A practical factor of 0.75 is applied, because the sheets state practical coverage is about 75% of calculated.',
+      'Supercryl M.D on a textured surface covers about half. The calculator lets you switch that on.',
+      'Acrynol is white only and does not kill existing mould.'
+    ],
+    aboutLimits: 'What it does not do',
+    aboutLimitsList: [
+      'It does not model irregular openings, alcoves or pillars.',
+      'It does not replace the technical sheet or the advice at the shop.',
+      'It does not promise that a screen colour matches the paint.'
+    ],
+    aboutAffil: 'An independent, unofficial tool. Not made, approved or endorsed by Tambour. It carries no Tambour logo and claims no connection.',
+    aboutUnverified: 'Any figure that does not come from a technical sheet is marked unverified in the interface, and coverage can be overridden per product.',
+    aboutInstall: 'Add it to your home screen from the browser menu. After the first load it works with no signal.',
+    version: 'Version'
+  }
+};
+
+/* ---------------- state ---------------- */
+const DATA = { colours: [], products: [], byCode: new Map() };
+const DEFAULT_CALC = {
+  L: 4, W: 3, H: 2.7,
+  doors: 1, doorW: 0.9, doorH: 2.1,
+  wins: 1, winW: 1.2, winH: 1.35,
+  trimLen: '', trimH: 0.08,
+  coats: 2, textured: false,
+  incCeil: true, incTrim: true, incDoors: false,
+  top: 'supercryl-matte-plus', topVar: 0,
+  prime: 'bonderol-super', primeVar: 0,
+  covTop: '', covPrime: '', canSizes: '18,4,1'
+};
+let S = {
+  lang: 'he',
+  view: 'colours',
+  compare: { a: '', b: '' },
+  room: { walls: '', doorWall: '', door: '', ceiling: '', trim: '' },
+  calc: Object.assign({}, DEFAULT_CALC)
+};
+let palettes = [];
+let pickerTarget = null;
+
+const $ = (sel, root) => (root || document).querySelector(sel);
+const $$ = (sel, root) => Array.from((root || document).querySelectorAll(sel));
+
+function t(key, vars) {
+  const dict = T[S.lang] || T.en;
+  let s = dict[key];
+  if (s === undefined) s = T.en[key];
+  if (s === undefined) s = key;
+  if (vars) for (const k in vars) s = String(s).split('{' + k + '}').join(vars[k]);
+  return s;
+}
+function esc(s) {
+  return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+function byCode(code) { return DATA.byCode.get(String(code).toUpperCase()) || null; }
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(LS_KEY);
+    if (!raw) return;
+    const o = JSON.parse(raw);
+    if (o && typeof o === 'object') {
+      if (o.lang === 'he' || o.lang === 'en') S.lang = o.lang;
+      if (o.compare && typeof o.compare === 'object') S.compare = { a: o.compare.a || '', b: o.compare.b || '' };
+      if (o.room && typeof o.room === 'object') SURFACES.forEach(k => { S.room[k] = o.room[k] || ''; });
+      if (o.calc && typeof o.calc === 'object') S.calc = Object.assign({}, DEFAULT_CALC, o.calc);
+    }
+  } catch (e) { /* ignore corrupt state */ }
+}
+function saveState() {
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ lang: S.lang, compare: S.compare, room: S.room, calc: S.calc })); }
+  catch (e) { /* storage full or blocked */ }
+}
+function loadPalettes() {
+  try {
+    const raw = localStorage.getItem(PAL_KEY);
+    const arr = raw ? JSON.parse(raw) : [];
+    palettes = Array.isArray(arr) ? arr : [];
+  } catch (e) { palettes = []; }
+}
+function savePalettes() {
+  try { localStorage.setItem(PAL_KEY, JSON.stringify(palettes)); } catch (e) { /* ignore */ }
+}
+
+/* ---------------- language and navigation ---------------- */
+function applyLang() {
+  const he = S.lang === 'he';
+  document.documentElement.lang = he ? 'he' : 'en';
+  document.documentElement.dir = he ? 'rtl' : 'ltr';
+  $('#langBtn').textContent = he ? 'EN' : 'עב';
+  $('#langBtn').setAttribute('aria-label', he ? 'Switch to English' : 'מעבר לעברית');
+  $$('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  $$('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  $$('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  document.title = he ? 'צבעים · מניפת טמבור (לא רשמי)' : 'Colours · Tambour fan (unofficial)';
+  renderAll();
+}
+
+function setView(name) {
+  S.view = name;
+  $$('.view').forEach(v => { v.hidden = v.dataset.view !== name; });
+  $$('#tabbar .tab').forEach(b => {
+    if (b.dataset.nav === name) b.setAttribute('aria-current', 'page');
+    else b.removeAttribute('aria-current');
+  });
+  window.scrollTo(0, 0);
+  if (name === 'room') renderRoom();
+  if (name === 'compare') renderCompare();
+  if (name === 'palettes') renderPalettes();
+  if (name === 'calc') renderCalc();
+  if (name === 'about') renderAbout();
+}
+
+function renderAll() {
+  if (S.view === 'colours') renderResults($('#q').value);
+  if (S.view === 'compare') renderCompare();
+  if (S.view === 'room') renderRoom();
+  if (S.view === 'calc') renderCalc();
+  if (S.view === 'palettes') renderPalettes();
+  if (S.view === 'about') renderAbout();
+}
+
+/* ---------------- modal ---------------- */
+function openModal(title, bodyHtml) {
+  $('#modalTitle').textContent = title;
+  $('#modalBody').innerHTML = bodyHtml;
+  $('#modal').hidden = false;
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  $('#modal').hidden = true;
+  $('#modalBody').innerHTML = '';
+  document.body.style.overflow = '';
+  pickerTarget = null;
+}
+
+/* ---------------- search ---------------- */
+function normCode(s) { return String(s).toUpperCase().replace(/[\s\-_.]/g, ''); }
+
+function searchColours(query) {
+  const raw = String(query || '').trim();
+  if (!raw) return [];
+  const nq = normCode(raw);
+  const lq = raw.toLowerCase();
+  const out = [];
+  for (const c of DATA.colours) {
+    const nc = normCode(c.c);
+    let score = 0;
+    if (nc === nq) score = 100;
+    else if (nc.indexOf(nq) === 0) score = 80 - Math.min(15, nc.length - nq.length);
+    else if (nc.indexOf(nq) > 0) score = 55;
+    const en = (c.en || '').toLowerCase();
+    if (en === lq) score = Math.max(score, 95);
+    else if (en.indexOf(lq) === 0) score = Math.max(score, 70);
+    else if (en.indexOf(lq) > 0) score = Math.max(score, 45);
+    if (c.he && c.he.indexOf(raw) >= 0) score = Math.max(score, 65);
+    if (score > 0) out.push([score, c]);
+  }
+  out.sort((a, b) => (b[0] - a[0]) || String(a[1].c).localeCompare(String(b[1].c)));
+  return out.slice(0, 80).map(x => x[1]);
+}
+
+function swatchHtml(colour, cls) {
+  if (!colour.hx) return '<div class="' + cls + '" data-nocolour="1"><span class="ncross">' + esc(t('noColourData')) + '</span></div>';
+  return '<div class="' + cls + '" style="background:' + colour.hx + '"></div>';
+}
+
+function renderResults(query) {
+  const box = $('#results');
+  const hint = $('#hint');
+  const q = String(query || '').trim();
+  if (!q) {
+    hint.textContent = t('hintInitial');
+    box.innerHTML = '';
+    return;
+  }
+  const found = searchColours(q);
+  hint.textContent = t('resultsCount', { n: found.length });
+  if (!found.length) {
+    box.innerHTML = '<p class="empty">' + esc(t('noResults')) + '</p>';
+    return;
+  }
+  box.innerHTML = found.map(c => {
+    const sub = [c.hx ? esc(c.hx) : esc(t('noColourData'))];
+    return '<button class="res" type="button" data-code="' + esc(c.c) + '">' +
+      (c.hx ? '<span class="sw" style="background:' + c.hx + '"></span>' : '<span class="sw"><span style="font-size:10px;color:#8a8f98;padding:2px;text-align:center">' + esc(t('noColour')) + '</span></span>') +
+      '<span class="res-meta"><span class="res-code">' + esc(c.c) + '</span>' +
+      '<span class="res-name">' + esc(c.en) + '</span>' +
+      (c.he ? '<span class="res-he">' + esc(c.he) + '</span>' : '') +
+      '<span class="res-hex">' + sub.join('') + '</span></span>' +
+      '</button>';
+  }).join('');
+  $$('.res', box).forEach(el => el.addEventListener('click', () => openDetail(el.dataset.code)));
+}
+
+function openDetail(code) {
+  const c = byCode(code);
+  if (!c) return;
+  const sameHex = c.hx ? DATA.colours.filter(x => x.hx === c.hx && x.c !== c.c).map(x => x.c) : [];
+  const rows = [];
+  rows.push('<dt>' + esc(t('code')) + '</dt><dd class="mono">' + esc(c.c) + '</dd>');
+  rows.push('<dt>' + esc(t('nameEn')) + '</dt><dd>' + esc(c.en) + '</dd>');
+  if (c.he) rows.push('<dt>' + esc(t('nameHe')) + '</dt><dd lang="he">' + esc(c.he) + '</dd>');
+  rows.push('<dt>' + esc(t('hex')) + '</dt><dd class="mono">' + (c.hx ? esc(c.hx) : '—') + '</dd>');
+
+  let html = '';
+  if (c.hx) {
+    html += '<div class="detail-swatch" style="background:' + c.hx + '"></div>';
+  } else {
+    html += '<div class="detail-swatch" style="background:repeating-linear-gradient(45deg,#f2efe9,#f2efe9 8px,#e6e1d8 8px,#e6e1d8 16px)">' +
+      '<span style="font-size:13px;color:#6b7480;text-align:center;padding:10px">' + esc(t('noColourData')) + '</span></div>';
+  }
+  html += '<dl class="detail-rows">' + rows.join('') + '</dl>';
+
+  if (!c.hx) {
+    const sib = byCode('1606P/T');
+    if (c.c.toUpperCase() === '1606P' && sib && sib.hx) {
+      html += '<p class="note">' + esc(t('siblingNote')) + '</p>';
+    }
+  }
+  if (sameHex.length) {
+    html += '<p class="micro" style="margin-top:8px">' + esc(t('sharedHex', { list: sameHex.join(', ') })) + '</p>';
+  }
+  html += '<div class="actions">' +
+    '<button class="btn small" type="button" id="dA">' + esc(t('compareA')) + '</button>' +
+    '<button class="btn small" type="button" id="dB">' + esc(t('compareB')) + '</button>' +
+    '<button class="btn small" type="button" id="dSurf">' + esc(t('assignTo')) + '</button>' +
+    '</div>';
+  if (c.src) {
+    html += '<p class="micro" style="margin-top:10px"><a href="' + esc(c.src) + '" target="_blank" rel="noopener">' + esc(t('sourceLink')) + '</a></p>';
+  }
+  html += '<p class="disclaim">' + esc(t('disclaimerShort')) + '</p>';
+  openModal(c.c + ' · ' + c.en, html);
+
+  $('#dA').addEventListener('click', () => { S.compare.a = c.c; saveState(); closeModal(); setView('compare'); });
+  $('#dB').addEventListener('click', () => { S.compare.b = c.c; saveState(); closeModal(); setView('compare'); });
+  $('#dSurf').addEventListener('click', () => {
+    openModal(t('assignTo'), SURFACES.map(k =>
+      '<button class="res" type="button" data-surface="' + k + '">' +
+      '<span class="snum">' + (SURFACES.indexOf(k) + 1) + '</span>' +
+      '<span class="res-meta"><span class="res-name">' + esc(t(k)) + '</span></span></button>'
+    ).join(''));
+    $$('[data-surface]', $('#modalBody')).forEach(b => b.addEventListener('click', () => {
+      S.room[b.dataset.surface] = c.c; saveState(); closeModal(); renderRoom(); setView('room');
+    }));
+  });
+}
+
+/* ---------------- compare ---------------- */
+function slotHtml(slot) {
+  const code = S.compare[slot];
+  const c = code ? byCode(code) : null;
+  if (!c) {
+    return '<div class="cmp-swatch" style="background:#f6f3ee;border-style:dashed">' + esc(t('chooseColour')) + '</div>' +
+      '<div class="cmp-code">—</div>' +
+      '<div class="cmp-actions"><button class="btn small" type="button" data-pick="' + slot + '">' + esc(t('chooseColour')) + '</button></div>';
+  }
+  const sw = c.hx
+    ? '<div class="cmp-swatch" style="background:' + c.hx + '"></div>'
+    : '<div class="cmp-swatch" style="background:repeating-linear-gradient(45deg,#f2efe9,#f2efe9 8px,#e6e1d8 8px,#e6e1d8 16px)">' + esc(t('noColourData')) + '</div>';
+  return sw +
+    '<div class="cmp-code">' + esc(c.c) + '</div>' +
+    '<div class="cmp-name">' + esc(c.en) + '</div>' +
+    (c.he ? '<div class="cmp-name" lang="he">' + esc(c.he) + '</div>' : '') +
+    '<div class="cmp-hex">' + (c.hx ? esc(c.hx) : '—') + '</div>' +
+    '<div class="cmp-actions">' +
+    '<button class="btn small" type="button" data-pick="' + slot + '">' + esc(t('chooseColour')) + '</button>' +
+    '<button class="btn small" type="button" data-clear="' + slot + '">' + esc(t('clear')) + '</button>' +
+    '</div>';
+}
+
+function renderCompare() {
+  ['a', 'b'].forEach(slot => {
+    const el = $('.cmp-slot[data-slot="' + slot + '"]');
+    if (!el) return;
+    el.innerHTML = slotHtml(slot);
+  });
+  $$('[data-pick]').forEach(b => b.addEventListener('click', () => {
+    openPicker(t('chooseColour'), code => {
+      S.compare[b.dataset.pick] = code; saveState(); closeModal(); renderCompare();
+    });
+  }));
+  $$('[data-clear]').forEach(b => b.addEventListener('click', () => {
+    S.compare[b.dataset.clear] = ''; saveState(); renderCompare();
+  }));
+}
+
+/* ---------------- picker ---------------- */
+function openPicker(title, onPick) {
+  openModal(title,
+    '<div class="searchwrap"><input id="pq" class="search" type="search" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + esc(t('searchPh')) + '"></div>' +
+    '<div id="pres" class="results" style="margin-top:10px"></div>');
+  const input = $('#pq');
+  const list = $('#pres');
+  const draw = () => {
+    const found = searchColours(input.value);
+    if (!String(input.value).trim()) {
+      list.innerHTML = '<p class="hint">' + esc(t('hintInitial')) + '</p>';
+      return;
+    }
+    if (!found.length) { list.innerHTML = '<p class="empty">' + esc(t('noResults')) + '</p>'; return; }
+    list.innerHTML = found.map(c =>
+      '<button class="res" type="button" data-code="' + esc(c.c) + '">' +
+      (c.hx ? '<span class="sw" style="background:' + c.hx + '"></span>' : '<span class="sw"></span>') +
+      '<span class="res-meta"><span class="res-code">' + esc(c.c) + '</span>' +
+      '<span class="res-name">' + esc(c.en) + '</span>' +
+      (c.he ? '<span class="res-he">' + esc(c.he) + '</span>' : '') +
+      '</span></button>').join('');
+    $$('.res', list).forEach(el => el.addEventListener('click', () => onPick(el.dataset.code)));
+  };
+  input.addEventListener('input', draw);
+  draw();
+  setTimeout(() => { try { input.focus(); } catch (e) {} }, 60);
+}
+
+/* ---------------- room ---------------- */
+const ROOM_TAGS = {
+  walls: [71, 170],
+  doorWall: [135, 105],
+  door: [326, 205],
+  ceiling: [215, 52],
+  trim: [170, 263]
+};
+
+function surfaceFill(key) {
+  const code = S.room[key];
+  if (!code) return 'url(#hatch)';
+  const c = byCode(code);
+  if (!c || !c.hx) return 'url(#hatch)';
+  return c.hx;
+}
+
+function renderRoom() {
+  const stage = $('#roomStage');
+  if (!stage) return;
+  const tag = k => {
+    const p = ROOM_TAGS[k];
+    return '<circle class="tag" cx="' + p[0] + '" cy="' + p[1] + '" r="9"></circle>' +
+      '<text class="tag-text" x="' + p[0] + '" y="' + p[1] + '">' + (SURFACES.indexOf(k) + 1) + '</text>';
+  };
+  stage.innerHTML =
+    '<svg viewBox="0 0 420 320" role="img" aria-label="' + esc(t('roomHint')) + '">' +
+    '<defs><pattern id="hatch" width="9" height="9" patternTransform="rotate(45)" patternUnits="userSpaceOnUse">' +
+    '<rect width="9" height="9" fill="#f6f3ee"></rect><line x1="0" y1="0" x2="0" y2="9" stroke="#ddd6c9" stroke-width="2.2"></line>' +
+    '</pattern></defs>' +
+    '<polygon class="surf" data-surface="ceiling" points="46,36 96,72 384,72 334,36" fill="' + surfaceFill('ceiling') + '"></polygon>' +
+    '<polygon class="surf" data-surface="walls" points="46,36 96,72 96,268 46,304" fill="' + surfaceFill('walls') + '"></polygon>' +
+    '<rect class="surf" data-surface="doorWall" x="96" y="72" width="288" height="196" fill="' + surfaceFill('doorWall') + '"></rect>' +
+    '<polygon points="46,304 96,268 384,268 334,304" fill="#efece5" stroke="#2a3441" stroke-width="1.2"></polygon>' +
+    '<rect class="surf" data-surface="trim" x="96" y="258" width="194" height="10" fill="' + surfaceFill('trim') + '"></rect>' +
+    '<rect class="surf" data-surface="trim" x="362" y="258" width="22" height="10" fill="' + surfaceFill('trim') + '"></rect>' +
+    '<polygon class="surf" data-surface="trim" points="46,294 96,258 96,268 46,304" fill="' + surfaceFill('trim') + '"></polygon>' +
+    '<rect class="surf" data-surface="door" x="290" y="152" width="72" height="116" fill="' + surfaceFill('door') + '"></rect>' +
+    '<circle cx="352" cy="212" r="2.6" fill="#2a3441"></circle>' +
+    '<line x1="96" y1="72" x2="96" y2="268" stroke="#2a3441" stroke-width="1.6"></line>' +
+    '<line x1="384" y1="72" x2="384" y2="268" stroke="#2a3441" stroke-width="1.6"></line>' +
+    '<line x1="46" y1="36" x2="96" y2="72" stroke="#2a3441" stroke-width="1.6"></line>' +
+    '<line x1="46" y1="36" x2="46" y2="304" stroke="#2a3441" stroke-width="1.6"></line>' +
+    SURFACES.map(tag).join('') +
+    '</svg>';
+
+  $$('.surf', stage).forEach(el => el.addEventListener('click', () => pickSurface(el.dataset.surface)));
+
+  const list = $('#surfaceList');
+  list.innerHTML = SURFACES.map((k, i) => {
+    const code = S.room[k];
+    const c = code ? byCode(code) : null;
+    const sw = c && c.hx ? 'style="background:' + c.hx + '"' : 'style="background:repeating-linear-gradient(45deg,#f2efe9,#f2efe9 6px,#e6e1d8 6px,#e6e1d8 12px)"';
+    const l1 = '<span class="l1">' + esc(t(k)) + (c ? '<span class="code">' + esc(c.c) + '</span>' : '') + '</span>';
+    const l2 = c
+      ? '<span class="l2" dir="ltr">' + esc(c.en) + (c.hx ? '' : ' · ' + esc(t('noColourData'))) + '</span>'
+      : '<span class="l2 none">' + esc(t('noColour')) + '</span>';
+    return '<div class="srow">' +
+      '<span class="snum">' + (i + 1) + '</span>' +
+      '<span class="ssw" ' + sw + '></span>' +
+      '<span class="smeta">' + l1 + l2 + '</span>' +
+      '<span class="sbtns"><button class="btn small" type="button" data-surface-btn="' + k + '">' + esc(t('pick')) + '</button>' +
+      (c ? '<button class="btn small" type="button" data-surface-clear="' + k + '" aria-label="' + esc(t('clear')) + '">✕</button>' : '') +
+      '</span></div>';
+  }).join('');
+
+  $$('[data-surface-btn]').forEach(b => b.addEventListener('click', () => pickSurface(b.dataset.surfaceBtn)));
+  $$('[data-surface-clear]').forEach(b => b.addEventListener('click', () => {
+    S.room[b.dataset.surfaceClear] = ''; saveState(); renderRoom();
+  }));
+}
+
+function pickSurface(key) {
+  openPicker(t(key), code => {
+    S.room[key] = code; saveState(); closeModal(); renderRoom();
+  });
+}
+
+/* ---------------- palettes ---------------- */
+function renderPalettes() {
+  const box = $('#paletteList');
+  if (!box) return;
+  if (!palettes.length) { box.innerHTML = '<p class="hint">' + esc(t('noPalettes')) + '</p>'; return; }
+  const list = palettes.slice().sort((a, b) => b.ts - a.ts);
+  box.innerHTML = list.map(p => {
+    const chips = SURFACES.map(k => {
+      const c = p.room && p.room[k] ? byCode(p.room[k]) : null;
+      const bg = c && c.hx ? c.hx : '#f0ece4';
+      return '<span class="chip" style="background:' + bg + '" title="' + esc(t(k)) + '"></span>';
+    }).join('');
+    const codes = SURFACES.map(k => (p.room && p.room[k]) ? t(k) + ' ' + p.room[k] : '').filter(Boolean).join(' · ');
+    return '<div class="pal">' +
+      '<div class="pal-head"><span class="pal-name">' + esc(p.name) + '</span>' +
+      '<span class="pal-date">' + esc(new Date(p.ts).toLocaleDateString(S.lang === 'he' ? 'he-IL' : 'en-GB')) + '</span></div>' +
+      '<div class="pal-strip">' + chips + '</div>' +
+      '<div class="micro" style="direction:ltr;text-align:start">' + esc(codes) + '</div>' +
+      '<div class="pal-actions" style="margin-top:8px">' +
+      '<button class="btn small primary" type="button" data-load="' + esc(p.id) + '">' + esc(t('load')) + '</button>' +
+      '<button class="btn small" type="button" data-rename="' + esc(p.id) + '">' + esc(t('rename')) + '</button>' +
+      '<button class="btn small danger" type="button" data-del="' + esc(p.id) + '">' + esc(t('del')) + '</button>' +
+      '</div></div>';
+  }).join('');
+
+  $$('[data-load]').forEach(b => b.addEventListener('click', () => {
+    const p = palettes.find(x => x.id === b.dataset.load);
+    if (!p) return;
+    SURFACES.forEach(k => { S.room[k] = (p.room && p.room[k]) || ''; });
+    saveState(); setView('room');
+  }));
+  $$('[data-rename]').forEach(b => b.addEventListener('click', () => {
+    const p = palettes.find(x => x.id === b.dataset.rename);
+    if (!p) return;
+    const name = window.prompt(t('renamePrompt'), p.name);
+    if (name && name.trim()) { p.name = name.trim().slice(0, 40); savePalettes(); renderPalettes(); }
+  }));
+  $$('[data-del]').forEach(b => b.addEventListener('click', () => {
+    if (!window.confirm(t('delConfirm'))) return;
+    palettes = palettes.filter(x => x.id !== b.dataset.del);
+    savePalettes(); renderPalettes();
+  }));
+}
+
+function saveCurrentPalette() {
+  const input = $('#paletteName');
+  const name = (input.value || '').trim().slice(0, 40) || (t('savePalette') + ' ' + new Date().toLocaleDateString(S.lang === 'he' ? 'he-IL' : 'en-GB'));
+  const any = SURFACES.some(k => S.room[k]);
+  palettes.push({ id: 'p' + Date.now().toString(36), name: name, ts: Date.now(), room: Object.assign({}, S.room) });
+  savePalettes();
+  input.value = '';
+  const toast = $('#saveToast');
+  toast.textContent = any ? t('saved') : t('savedEmpty');
+  toast.hidden = false;
+  setTimeout(() => { toast.hidden = true; }, 2600);
+  renderPalettes();
+}
+
+/* ---------------- calculator ---------------- */
+function product(id) {
+  return DATA.products.find(p => p.id === id) || DATA.products[0] || null;
+}
+function variantOf(p, i) {
+  if (!p) return { low: 0, high: 0, en: '', he: '' };
+  const idx = Math.min(Math.max(0, i || 0), p.variants.length - 1);
+  return p.variants[idx];
+}
+function fillProductSelects() {
+  const tops = DATA.products.filter(p => p.type === 'topcoat');
+  const primes = DATA.products.filter(p => p.type === 'primer');
+  const shortCode = p => String(p.codes).split(',')[0].replace(/\(.*?\)/g, '').trim();
+  const opt = p => '<option value="' + esc(p.id) + '">' + esc(S.lang === 'he' ? p.he : p.en) + ' · ' + esc(shortCode(p)) + '</option>';
+  $('#cTop').innerHTML = tops.map(opt).join('');
+  $('#cPrime').innerHTML = primes.map(opt).join('');
+  $('#cTop').value = S.calc.top;
+  $('#cPrime').value = S.calc.prime;
+  fillVariantSelects();
+}
+function fillVariantSelects() {
+  const tp = product(S.calc.top), pp = product(S.calc.prime);
+  const mk = (p, sel, wrap, val) => {
+    const el = $(sel), w = $(wrap);
+    if (!p) return;
+    if (p.variants.length > 1) {
+      el.innerHTML = p.variants.map((v, i) => '<option value="' + i + '">' + esc((S.lang === 'he' ? v.he : v.en) + ' · ' + v.low + '-' + v.high + ' m²/L') + '</option>').join('');
+      el.value = String(Math.min(val, p.variants.length - 1));
+      w.hidden = false;
+    } else {
+      el.innerHTML = '<option value="0">' + esc((S.lang === 'he' ? p.variants[0].he : p.variants[0].en) + ' · ' + p.variants[0].low + '-' + p.variants[0].high + ' m²/L') + '</option>';
+      w.hidden = false;
+    }
+  };
+  mk(tp, '#cTopVar', '#cTopVarWrap', S.calc.topVar);
+  mk(pp, '#cPrimeVar', '#cPrimeVarWrap', S.calc.primeVar);
+}
+function defaultCov(which) {
+  const p = which === 'top' ? product(S.calc.top) : product(S.calc.prime);
+  const v = variantOf(p, which === 'top' ? S.calc.topVar : S.calc.primeVar);
+  return v.low;
+}
+function fillCalcForm() {
+  const c = S.calc;
+  const set = (id, v) => { const el = $('#' + id); if (el) el.value = v; };
+  set('cL', c.L); set('cW', c.W); set('cH', c.H);
+  set('cDoors', c.doors); set('cDoorW', c.doorW); set('cDoorH', c.doorH);
+  set('cWins', c.wins); set('cWinW', c.winW); set('cWinH', c.winH);
+  set('cTrimLen', c.trimLen); set('cTrimH', c.trimH); set('cCoats', c.coats);
+  set('cCanSizes', c.canSizes);
+  $('#cTextured').checked = !!c.textured;
+  $('#cIncCeil').checked = !!c.incCeil;
+  $('#cIncTrim').checked = !!c.incTrim;
+  $('#cIncDoors').checked = !!c.incDoors;
+  set('cCovTop', c.covTop === '' ? defaultCov('top') : c.covTop);
+  set('cCovPrime', c.covPrime === '' ? defaultCov('prime') : c.covPrime);
+}
+function syncCalcFromDom() {
+  const n = id => { const v = parseFloat($('#' + id).value); return isFinite(v) ? v : 0; };
+  const c = S.calc;
+  c.L = n('cL'); c.W = n('cW'); c.H = n('cH');
+  c.doors = n('cDoors'); c.doorW = n('cDoorW'); c.doorH = n('cDoorH');
+  c.wins = n('cWins'); c.winW = n('cWinW'); c.winH = n('cWinH');
+  c.trimLen = $('#cTrimLen').value === '' ? '' : n('cTrimLen');
+  c.trimH = n('cTrimH'); c.coats = Math.max(1, Math.round(n('cCoats') || 2));
+  c.canSizes = $('#cCanSizes').value;
+  c.covTop = $('#cCovTop').value;
+  c.covPrime = $('#cCovPrime').value;
+  c.textured = $('#cTextured').checked;
+  c.incCeil = $('#cIncCeil').checked;
+  c.incTrim = $('#cIncTrim').checked;
+  c.incDoors = $('#cIncDoors').checked;
+  saveState();
+}
+
+function packCans(need, sizes) {
+  const s = Array.from(new Set(sizes)).sort((a, b) => b - a);
+  if (!s.length || need <= 0) return { cans: [], total: 0 };
+  let best = null;
+  const countCans = cans => cans.reduce((t, x) => t + x[1], 0);
+  const walk = (i, remaining, acc) => {
+    if (i === s.length - 1) {
+      const n = Math.max(0, Math.ceil(remaining / s[i] - 1e-9));
+      const cans = n ? acc.concat([[s[i], n]]) : acc.slice();
+      const total = cans.reduce((tt, x) => tt + x[0] * x[1], 0);
+      if (!best || total < best.total - 1e-9 || (Math.abs(total - best.total) < 1e-9 && countCans(cans) < countCans(best.cans))) {
+        best = { cans: cans, total: total };
+      }
+      return;
+    }
+    const max = Math.ceil(remaining / s[i]);
+    for (let n = 0; n <= max; n++) {
+      walk(i + 1, remaining - n * s[i], n ? acc.concat([[s[i], n]]) : acc);
+    }
+  };
+  walk(0, need, []);
+  return best || { cans: [], total: 0 };
+}
+
+function fmt(n, d) {
+  const v = Math.round((n + Number.EPSILON) * Math.pow(10, d || 2)) / Math.pow(10, d || 2);
+  return v.toLocaleString(S.lang === 'he' ? 'he-IL' : 'en-GB', { minimumFractionDigits: d || 2, maximumFractionDigits: d || 2 });
+}
+
+function computeCalc() {
+  const c = S.calc;
+  const L = Math.max(0, c.L), W = Math.max(0, c.W), H = Math.max(0, c.H);
+  const perim = 2 * (L + W);
+  const wallGross = perim * H;
+  const doorArea = Math.max(0, c.doors) * Math.max(0, c.doorW) * Math.max(0, c.doorH);
+  const winArea = Math.max(0, c.wins) * Math.max(0, c.winW) * Math.max(0, c.winH);
+  const wallsNet = Math.max(0, wallGross - doorArea - winArea);
+  const ceilingArea = L * W;
+  const trimLen = (c.trimLen === '' || c.trimLen === null || c.trimLen === undefined) ? perim : Math.max(0, c.trimLen);
+  const trimArea = trimLen * Math.max(0, c.trimH);
+  const topArea = wallsNet + (c.incCeil ? ceilingArea : 0) + (c.incTrim ? trimArea : 0) + (c.incDoors ? doorArea : 0);
+  const primeArea = wallsNet + (c.incCeil ? ceilingArea : 0);
+
+  const topProd = product(c.top), primeProd = product(c.prime);
+  const topVar = variantOf(topProd, c.topVar), primeVar = variantOf(primeProd, c.primeVar);
+  const covTopDef = topVar.low, covPrimeDef = primeVar.low;
+  const covTop = (c.covTop !== '' && isFinite(parseFloat(c.covTop))) ? parseFloat(c.covTop) : covTopDef;
+  const covPrime = (c.covPrime !== '' && isFinite(parseFloat(c.covPrime))) ? parseFloat(c.covPrime) : covPrimeDef;
+  const coats = Math.max(1, Math.round(c.coats || 2));
+  const texOn = !!(c.textured && topProd && topProd.texturedHalf);
+  const practicalTop = covTop * 0.75 * (texOn ? 0.5 : 1);
+  const litresTop = topArea > 0 ? (topArea / practicalTop) * (coats / 2) : 0;
+  const litresPrime = primeArea > 0 ? (primeArea / (covPrime * 0.75)) : 0;
+  const sizes = String(c.canSizes || '18,4,1').split(/[,\s]+/).map(x => parseFloat(x)).filter(x => isFinite(x) && x > 0);
+  return {
+    perim, wallGross, doorArea, winArea, wallsNet, ceilingArea, trimLen, trimArea,
+    topArea, primeArea, topProd, primeProd, topVar, primeVar,
+    covTop, covPrime, covTopDef, covPrimeDef, coats, texOn, practicalTop,
+    litresTop, litresPrime,
+    cansTop: packCans(litresTop, sizes),
+    cansPrime: packCans(litresPrime, sizes),
+    sizes
+  };
+}
+
+function cansText(pack) {
+  if (!pack || !pack.cans.length) return '—';
+  return pack.cans.map(x => x[1] + ' × ' + x[0] + ' ' + t('litresShort')).join(' + ');
+}
+
+function renderCalc() {
+  const out = $('#calcOut');
+  if (!out) return;
+  const r = computeCalc();
+  const covBadge = (val, def) => val === def
+    ? '<span class="badge sheet">' + esc(t('badgeSheet')) + '</span>'
+    : '<span class="badge over">' + esc(t('badgeOverride')) + '</span>';
+  const row = (label, val, cls) => '<tr' + (cls ? ' class="' + cls + '"' : '') + '><td>' + esc(label) + '</td><td>' + val + '</td></tr>';
+
+  let html = '<h2>' + esc(t('areas')) + '</h2><table class="calc-table">';
+  html += row(t('wallGross'), fmt(r.wallGross) + ' m²');
+  html += row(t('openings'), '− ' + fmt(r.doorArea + r.winArea) + ' m²');
+  html += row(t('wallNet'), fmt(r.wallsNet) + ' m²');
+  if (S.calc.incCeil) html += row(t('ceiling'), fmt(r.ceilingArea) + ' m²');
+  if (S.calc.incTrim) html += row(t('trimArea'), fmt(r.trimArea) + ' m² (' + fmt(r.trimLen, 2) + ' m × ' + fmt(S.calc.trimH, 2) + ' m)');
+  if (S.calc.incDoors) html += row(t('door'), fmt(r.doorArea) + ' m²');
+  html += row(t('areaTotal'), '<strong>' + fmt(r.topArea) + ' m²</strong>', 'tot');
+  html += row(t('areaPrimer'), fmt(r.primeArea) + ' m²');
+  html += '</table>';
+
+  html += '<h3>' + esc(t('topcoat')) + ': ' + esc(S.lang === 'he' ? r.topProd.he : r.topProd.en) + '</h3>';
+  html += '<p class="micro">' + esc(S.lang === 'he' ? r.topVar.he : r.topVar.en) + ' · ' + esc(r.topVar.low + '-' + r.topVar.high) + ' m²/L · <span dir="ltr">' + esc(r.topProd.codes) + '</span> · ' + esc(t('perTwoCoats')) + '</p>';
+  html += '<table class="calc-table">';
+  html += row(t('covUsed'), esc(String(r.covTop)) + ' m²/L ' + covBadge(r.covTop, r.covTopDef));
+  html += row(t('practical'), '<span class="badge sheet">' + esc(t('badgeSheet')) + '</span>');
+  html += row(t('coats'), String(r.coats));
+  html += row(t('litres'), '<span class="big">' + fmt(r.litresTop, 2) + '</span> ' + esc(t('litresShort')), 'tot');
+  html += row(t('cans'), esc(cansText(r.cansTop)) + (r.cansTop.total ? ' <span class="micro">(' + fmt(r.cansTop.total, 0) + ' ' + esc(t('litresShort')) + ')</span>' : ''));
+  html += '</table>';
+
+  html += '<h3>' + esc(t('primer')) + ': ' + esc(S.lang === 'he' ? r.primeProd.he : r.primeProd.en) + '</h3>';
+  html += '<p class="micro">' + esc(S.lang === 'he' ? r.primeVar.he : r.primeVar.en) + ' · ' + esc(r.primeVar.low + '-' + r.primeVar.high) + ' m²/L · <span dir="ltr">' + esc(r.primeProd.codes) + '</span> · ' + esc(t('perOneCoat')) + '</p>';
+  html += '<table class="calc-table">';
+  html += row(t('covUsed'), esc(String(r.covPrime)) + ' m²/L ' + covBadge(r.covPrime, r.covPrimeDef));
+  html += row(t('litres'), '<span class="big">' + fmt(r.litresPrime, 2) + '</span> ' + esc(t('litresShort')), 'tot');
+  html += row(t('cans'), esc(cansText(r.cansPrime)) + (r.cansPrime.total ? ' <span class="micro">(' + fmt(r.cansPrime.total, 0) + ' ' + esc(t('litresShort')) + ')</span>' : ''));
+  html += '</table>';
+
+  if (r.topProd.id === 'supercryl-acrynol') html += '<p class="note">' + esc(t('acrynolNote')) + '</p>';
+  if (S.calc.textured && !r.topProd.texturedHalf) html += '<p class="micro" style="margin-top:8px">' + esc(t('texturedNotApplied')) + '</p>';
+  if (r.texOn) html += '<p class="micro" style="margin-top:8px">' + esc(t('texturedApplied')) + '</p>';
+  html += '<p class="micro" style="margin-top:10px">' + esc(t('primeAreaNote')) + '</p>';
+  html += '<p class="micro">' + esc(t('doorNote')) + ' ' + esc(t('trimNote')) + ' ' + esc(t('canNote')) + '</p>';
+
+  out.innerHTML = html;
+
+  const trimInput = $('#cTrimLen');
+  if (trimInput) trimInput.placeholder = fmt(r.perim, 2);
+
+  const note = $('#covNote');
+  if (note) {
+    note.innerHTML = '<a href="' + esc(r.topProd.url) + '" target="_blank" rel="noopener">' + esc(t('badgeSheet')) + ' · ' + esc(S.lang === 'he' ? r.topProd.he : r.topProd.en) + '</a> · ' +
+      '<a href="' + esc(r.primeProd.url) + '" target="_blank" rel="noopener">' + esc(S.lang === 'he' ? r.primeProd.he : r.primeProd.en) + '</a>';
+  }
+  const shop = $('#shopList');
+  if (shop) shop.textContent = buildShopList(r);
+}
+
+function buildShopList(r) {
+  const r2 = r || computeCalc();
+  const lines = [];
+  const today = new Date().toISOString().slice(0, 10);
+  lines.push(t('shopTitle') + ' — ' + today);
+  lines.push('');
+  lines.push(t('shopColours'));
+  let any = false;
+  SURFACES.forEach(k => {
+    const code = S.room[k];
+    if (!code) return;
+    any = true;
+    const c = byCode(code);
+    lines.push('  ' + t(k) + ': ' + code + ' ' + (c ? c.en : '') + (c && c.hx ? ' ' + c.hx : ''));
+  });
+  if (!any) lines.push('  ' + t('noColoursAssigned'));
+  lines.push('');
+  lines.push(t('shopProducts'));
+  lines.push('  ' + t('topcoat') + ': ' + r2.topProd.en + ' (' + r2.topVar.en + ', ' + r2.topProd.codes + ') — ' + fmt(r2.litresTop, 2) + ' L — ' + cansText(r2.cansTop));
+  lines.push('  ' + t('primer') + ': ' + r2.primeProd.en + ' (' + r2.primeProd.codes + ') — ' + fmt(r2.litresPrime, 2) + ' L — ' + cansText(r2.cansPrime));
+  lines.push('');
+  lines.push(t('areas') + ': ' + t('wallNet') + ' ' + fmt(r2.wallsNet) + ' m², ' + t('ceiling') + ' ' + fmt(r2.ceilingArea) + ' m², ' + t('trimArea') + ' ' + fmt(r2.trimArea) + ' m²');
+  lines.push(t('covUsed') + ': ' + r2.covTop + ' m²/L (' + t('perTwoCoats') + ') × 0.75; ' + r2.covPrime + ' m²/L (' + t('perOneCoat') + ') × 0.75');
+  lines.push('');
+  lines.push(t('shopNote'));
+  lines.push('Colours verified 28 December 2026; coverage from Tambour technical sheets, same date.');
+  return lines.join('\n');
+}
+
+/* ---------------- about ---------------- */
+function renderAbout() {
+  const box = $('#aboutBody');
+  if (!box) return;
+  const li = arr => '<ul>' + arr.map(x => '<li>' + esc(x) + '</li>').join('') + '</ul>';
+  box.className = 'about';
+  box.innerHTML =
+    '<h2>' + esc(t('aboutTitle')) + '</h2>' +
+    '<p>' + esc(t('aboutWhat')) + '</p>' +
+    '<h2>' + esc(t('aboutProv')) + '</h2>' +
+    '<p>' + esc(t('aboutProvText')) + '</p>' +
+    '<p>' + esc(t('aboutColours', { n: DATA.colours.length })) + '</p>' +
+    '<h2>' + esc(t('aboutRules')) + '</h2>' + li(t('aboutRulesList')) +
+    '<h2>' + esc(t('aboutLimits')) + '</h2>' + li(t('aboutLimitsList')) +
+    '<p>' + esc(t('aboutUnverified')) + '</p>' +
+    '<p>' + esc(t('aboutAffil')) + '</p>' +
+    '<p>' + esc(t('disclaimerShort')) + '</p>' +
+    '<p>' + esc(t('aboutInstall')) + '</p>' +
+    '<p class="meta">' + esc(t('version')) + ' 1.0 · ' + esc(DATA_DATE) + ' · ' + DATA.colours.length + ' colours · ' + DATA.products.length + ' products</p>';
+}
+
+/* ---------------- init ---------------- */
+function wire() {
+  const q = $('#q');
+  let timer = null;
+  q.addEventListener('input', () => {
+    clearTimeout(timer);
+    timer = setTimeout(() => renderResults(q.value), 50);
+  });
+  $('#qClear').addEventListener('click', () => { q.value = ''; renderResults(''); q.focus(); });
+  $('#langBtn').addEventListener('click', () => {
+    S.lang = S.lang === 'he' ? 'en' : 'he';
+    saveState(); applyLang();
+  });
+  $('#aboutBtn').addEventListener('click', () => setView('about'));
+  $$('#tabbar .tab').forEach(b => b.addEventListener('click', () => setView(b.dataset.nav)));
+  $('#modalClose').addEventListener('click', closeModal);
+  $('#modal').addEventListener('click', e => { if (e.target === $('#modal')) closeModal(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
+  $('#savePalette').addEventListener('click', saveCurrentPalette);
+
+  const ids = ['cL', 'cW', 'cH', 'cDoors', 'cDoorW', 'cDoorH', 'cWins', 'cWinW', 'cWinH', 'cTrimLen', 'cTrimH', 'cCoats', 'cCanSizes', 'cCovTop', 'cCovPrime'];
+  ids.forEach(id => { const el = $('#' + id); if (el) el.addEventListener('input', () => { syncCalcFromDom(); renderCalc(); }); });
+  ['cTextured', 'cIncCeil', 'cIncTrim', 'cIncDoors'].forEach(id => {
+    const el = $('#' + id); if (el) el.addEventListener('change', () => { syncCalcFromDom(); renderCalc(); });
+  });
+  $('#cTop').addEventListener('change', e => {
+    S.calc.top = e.target.value; S.calc.topVar = 0; S.calc.covTop = '';
+    fillVariantSelects(); $('#cCovTop').value = defaultCov('top');
+    syncCalcFromDom(); renderCalc();
+  });
+  $('#cPrime').addEventListener('change', e => {
+    S.calc.prime = e.target.value; S.calc.primeVar = 0; S.calc.covPrime = '';
+    fillVariantSelects(); $('#cCovPrime').value = defaultCov('prime');
+    syncCalcFromDom(); renderCalc();
+  });
+  $('#cTopVar').addEventListener('change', e => {
+    S.calc.topVar = parseInt(e.target.value, 10) || 0; S.calc.covTop = '';
+    $('#cCovTop').value = defaultCov('top');
+    syncCalcFromDom(); renderCalc();
+  });
+  $('#cPrimeVar').addEventListener('change', e => {
+    S.calc.primeVar = parseInt(e.target.value, 10) || 0; S.calc.covPrime = '';
+    $('#cCovPrime').value = defaultCov('prime');
+    syncCalcFromDom(); renderCalc();
+  });
+
+  $('#copyList').addEventListener('click', async () => {
+    const text = $('#shopList').textContent;
+    try {
+      await navigator.clipboard.writeText(text);
+      toastCopy(t('copied'));
+    } catch (e) {
+      const ta = document.createElement('textarea');
+      ta.value = text; document.body.appendChild(ta); ta.select();
+      try { document.execCommand('copy'); toastCopy(t('copied')); } catch (e2) { toastCopy('—'); }
+      document.body.removeChild(ta);
+    }
+  });
+  $('#saveList').addEventListener('click', () => {
+    const text = $('#shopList').textContent;
+    const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'tambour-shopping-list-' + new Date().toISOString().slice(0, 10) + '.txt';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  });
+}
+function toastCopy(msg) {
+  const el = $('#copyToast');
+  el.textContent = msg; el.hidden = false;
+  setTimeout(() => { el.hidden = true; }, 2200);
+}
+
+async function init() {
+  loadState();
+  loadPalettes();
+  try {
+    const [cols, prods] = await Promise.all([
+      fetch(DATA_URL.colours).then(r => r.json()),
+      fetch(DATA_URL.products).then(r => r.json())
+    ]);
+    DATA.colours = cols;
+    DATA.products = prods;
+    DATA.byCode = new Map(cols.map(c => [String(c.c).toUpperCase(), c]));
+  } catch (e) {
+    document.body.innerHTML = '<div style="padding:24px;font-family:sans-serif">Data could not be loaded. Reload once with a connection.</div>';
+    return;
+  }
+  fillProductSelects();
+  fillCalcForm();
+  wire();
+  applyLang();
+  setView('colours');
+  renderResults('');
+
+  if ('serviceWorker' in navigator) {
+    try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch (e) { /* no sw */ }
+  }
+}
+
+document.addEventListener('DOMContentLoaded', init);

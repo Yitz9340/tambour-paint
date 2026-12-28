@@ -1,0 +1,311 @@
+[
+ {
+  "id": "supercryl-matte-plus",
+  "he": "סופרקריל מט+",
+  "en": "Supercryl Matte+",
+  "codes": "733-801 (white), 733-802/803/804/805 (bases P/T/D/A)",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "white and pastel",
+    "he": "לבן ופסטל",
+    "low": 15,
+    "high": 16
+   },
+   {
+    "en": "bases T/D/A",
+    "he": "בסיסים T/D/A",
+    "low": 12,
+    "high": 13
+   }
+  ],
+  "use_en": "Interior and exterior walls: plaster, gypsum, concrete, brick. Matt.",
+  "use_he": "קירות פנים וחוץ: טיח, גבס, בטון, לבנים. מט.",
+  "url": "https://tambour.co.il/tech-doc/000000733801401800/ZTD/",
+  "notes_en": "Two figures on the sheet: white/pastel bases 15-16 m2/L, bases T/D/A 12-13 m2/L. Dilution 15-20% water first coat, 10-15% further coats.",
+  "notes_he": "בדף שני נתונים: בסיסי לבן/פסטל 15-16 מ״ר לליטר, בסיסים T/D/A 12-13 מ״ר לליטר. דילול 15-20% מים בשכבה הראשונה, 10-15% בשכבות נוספות."
+ },
+ {
+  "id": "supercryl-acrynol",
+  "he": "סופרקריל אקרינול",
+  "en": "Supercryl Acrynol (mould resistant)",
+  "codes": "724-801",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "white only",
+    "he": "לבן בלבד",
+    "low": 13,
+    "high": 14
+   }
+  ],
+  "use_en": "Interior and exterior, wet rooms and bathrooms. Matt, white only.",
+  "use_he": "פנים וחוץ, חדרי רחצה ושירותים. מט, לבן בלבד.",
+  "url": "https://tambour.co.il/tech-doc/000000724801400500/ZTD/",
+  "notes_en": "White only. The sheet states it does not destroy existing mould; clean with a fungicide solution first. It helps prevent mould and fungus.",
+  "notes_he": "לבן בלבד. הדף מציין שהצבע אינו מחסל עובש קיים; יש לנקות קודם בתמיסת פטרייה. הצבע מסייע במניעת עובש ופטריות.",
+  "whiteOnly": true,
+  "mouldKills": false
+ },
+ {
+  "id": "supercryl-satin",
+  "he": "סופרקריל משי",
+  "en": "Supercryl Satin",
+  "codes": "713-801 (white), 713-802 (base P)",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "white and pastel",
+    "he": "לבן ופסטל",
+    "low": 13,
+    "high": 14
+   }
+  ],
+  "use_en": "Interior and exterior walls: plaster, gypsum board, cement board, concrete, wood. Silk finish.",
+  "use_he": "קירות פנים וחוץ: טיח, לוחות גבס, לוחות צמנט, בטון, עץ. גמר משי.",
+  "url": "https://tambour.co.il/tech-doc/000000713802401800/ZTD/",
+  "notes_en": "13-14 m2/L for white and pastel shades in two coats.",
+  "notes_he": "13-14 מ״ר לליטר בלבן ובגווני פסטל, בשתי שכבות."
+ },
+ {
+  "id": "supercryl-2000",
+  "he": "סופרקריל 2000 מהודר",
+  "en": "Supercryl 2000",
+  "codes": "723-801 (white), 723-802/803/804/805 (bases P/T/D/A)",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "white and pastel",
+    "he": "לבן ופסטל",
+    "low": 13,
+    "high": 14
+   },
+   {
+    "en": "deep middle and transparent bases",
+    "he": "בסיס עמוק ושקוף",
+    "low": 10,
+    "high": 11
+   }
+  ],
+  "use_en": "Interior and exterior walls: plaster, gypsum board, cement board, concrete. Matt.",
+  "use_he": "קירות פנים וחוץ: טיח, לוחות גבס, לוחות צמנט, בטון. מט.",
+  "url": "https://tambour.co.il/tech-doc/000000723802401800/ZTD/",
+  "notes_en": "13-14 m2/L for white and pastel shades; 10-11 m2/L for deep middle base and transparent base, both in two coats.",
+  "notes_he": "13-14 מ״ר לליטר בלבן ובפסטל; 10-11 מ״ר לליטר בבסיס עמוק ובבסיס שקוף, בשתי שכבות."
+ },
+ {
+  "id": "supercryl-eco",
+  "he": "סופרקריל ECO",
+  "en": "Supercryl ECO",
+  "codes": "721-XXX",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "white and pastel",
+    "he": "לבן ופסטל",
+    "low": 15,
+    "high": 16
+   }
+  ],
+  "use_en": "Interior and exterior walls: plaster, gypsum, concrete. Matt, low VOC.",
+  "use_he": "קירות פנים וחוץ: טיח, גבס, בטון. מט, דל VOC.",
+  "url": "https://tambour.co.il/tech-doc/000000721802401800/ZTD/",
+  "notes_en": "Sheet says 2-3 coats on previously painted or plastered walls, and 2 coats depending on the surface.",
+  "notes_he": "הדף מציין 2-3 שכבות על קירות שצבעו או טיח קודם, ו-2 שכבות בהתאם למשטח."
+ },
+ {
+  "id": "multikryl",
+  "he": "מולטיקריל",
+  "en": "Multikryl",
+  "codes": "735-100 (white), 735-202 (base P)",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "white and pastel",
+    "he": "לבן ופסטל",
+    "low": 10,
+    "high": 11
+   }
+  ],
+  "use_en": "Interior only: walls, gypsum plaster, gypsum board. Matt.",
+  "use_he": "פנים בלבד: קירות, טיח גבס, לוחות גבס. מט.",
+  "url": "https://tambour.co.il/tech-doc/000000735202401600/ZTD/",
+  "notes_en": "10-11 m2/L in two coats.",
+  "notes_he": "10-11 מ״ר לליטר בשתי שכבות."
+ },
+ {
+  "id": "magicryl-plus",
+  "he": "מג׳יקריל+",
+  "en": "Magicryl+",
+  "codes": "731-900",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "standard",
+    "he": "רגיל",
+    "low": 11,
+    "high": 13
+   }
+  ],
+  "use_en": "Interior only: white topcoat for walls, gypsum plaster, gypsum board. Matt.",
+  "use_he": "פנים בלבד: צבע עליון לבן לקירות, טיח גבס, לוחות גבס. מט.",
+  "url": "https://tambour.co.il/tech-doc/000000731900401500/ZTD/",
+  "notes_en": "11-13 m2/L in two coats.",
+  "notes_he": "11-13 מ״ר לליטר בשתי שכבות."
+ },
+ {
+  "id": "plastikir",
+  "he": "פלסטיקיר",
+  "en": "Plastikir",
+  "codes": "731-800",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "standard",
+    "he": "רגיל",
+    "low": 9,
+    "high": 10
+   }
+  ],
+  "use_en": "Interior walls: plaster, gypsum, concrete, brick. Water-based plastic paint, matt.",
+  "use_he": "קירות פנים: טיח, גבס, בטון, לבנים. צבע פלסטי על בסיס מים, מט.",
+  "url": "https://tambour.co.il/tech-doc/000000731800401800/ZTD/",
+  "notes_en": "9-10 m2/L in two coats.",
+  "notes_he": "9-10 מ״ר לליטר בשתי שכבות."
+ },
+ {
+  "id": "gmar-sid-super",
+  "he": "גמר סיד סופר",
+  "en": "Gmar Sid Super (lime finish)",
+  "codes": "731-615",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "standard",
+    "he": "רגיל",
+    "low": 12,
+    "high": 14
+   }
+  ],
+  "use_en": "Interior walls and ceilings: new build and previously lime-washed. Matt white.",
+  "use_he": "קירות ותקרות פנים: בנייה חדשה וקירות שסוידו בעבר. לבן מט.",
+  "url": "https://tambour.co.il/tech-doc/000000731615401800/ZTD/",
+  "notes_en": "12-14 m2/L in two coats depending on the substrate. Sheet says 2-3 coats to full coverage. Dilution 15-20% water first coat.",
+  "notes_he": "12-14 מ״ר לליטר בשתי שכבות בהתאם למשטח. הדף מציין 2-3 שכבות לכיסוי מלא. דילול 15-20% מים בשכבה הראשונה."
+ },
+ {
+  "id": "supercryl-md",
+  "he": "סופרקריל מ.ד",
+  "en": "Supercryl M.D (exterior)",
+  "codes": "736-801 (white), 736-802/803/805 (bases P/T/A)",
+  "type": "topcoat",
+  "coats": 2,
+  "variants": [
+   {
+    "en": "standard",
+    "he": "רגיל",
+    "low": 11,
+    "high": 12
+   }
+  ],
+  "use_en": "Exterior walls (also interior): new white plaster, cement spritz, concrete, old acrylic render. Matt.",
+  "use_he": "קירות חוץ (גם פנים): טיח לבן חדש, שפריץ צמנט, בטון, טיח אקרילי ישן. מט.",
+  "url": "https://tambour.co.il/tech-doc/000000736802401800/ZTD/",
+  "notes_en": "11-12 m2/L in two coats depending on substrate absorption; on non-smooth texture such as spritz or render about half that.",
+  "notes_he": "11-12 מ״ר לליטר בשתי שכבות בהתאם לספיגה; על משטח מחוספס כמו שפריץ או טיח כ-מחצית מזה.",
+  "texturedHalf": true
+ },
+ {
+  "id": "tambourfill",
+  "he": "טמבורפיל",
+  "en": "Tambourfill",
+  "codes": "719-004",
+  "type": "primer",
+  "coats": 1,
+  "variants": [
+   {
+    "en": "standard",
+    "he": "רגיל",
+    "low": 6,
+    "high": 7
+   }
+  ],
+  "use_en": "Interior filler / first coat on new internal plaster before acrylic topcoats. No separate bonding coat needed.",
+  "use_he": "חומר מילוי / שכבה ראשונה על טיח פנימי חדש לפני צבע אקרילי. אין צורך בשכבת קישור נפרדת.",
+  "url": "https://tambour.co.il/tech-doc/000000719004401600/ZTD/",
+  "notes_en": "6-7 m2/L in one coat. Second coat only where filling is insufficient.",
+  "notes_he": "6-7 מ״ר לליטר בשכבה אחת. שכבה שנייה רק במקום שהמילוי אינו מספיק."
+ },
+ {
+  "id": "bonderol-super",
+  "he": "בונדרול סופר",
+  "en": "Bonderol Super",
+  "codes": "710-100",
+  "type": "primer",
+  "coats": 1,
+  "variants": [
+   {
+    "en": "standard",
+    "he": "רגיל",
+    "low": 6,
+    "high": 7
+   }
+  ],
+  "use_en": "Interior bonding primer over lime, filler, patching and repair materials before Supercryl topcoats.",
+  "use_he": "פריימר מקשר בפנים מעל סיד, חומרי מילוי ותיקונים לפני צבעי סופרקריל.",
+  "url": "https://tambour.co.il/tech-doc/000000710100401600/ZTD/",
+  "notes_en": "6-7 m2/L in one coat depending on substrate absorption. One thin coat, no dilution.",
+  "notes_he": "6-7 מ״ר לליטר בשכבה אחת בהתאם לספיגה. שכבה דקה אחת, ללא דילול."
+ },
+ {
+  "id": "yad-rishona",
+  "he": "יד ראשונה",
+  "en": "Yad Rishona",
+  "codes": "731-500",
+  "type": "primer",
+  "coats": 1,
+  "variants": [
+   {
+    "en": "standard",
+    "he": "רגיל",
+    "low": 6,
+    "high": 7
+   }
+  ],
+  "use_en": "Interior lime-based first coat / filler on new plaster and concrete.",
+  "use_he": "שכבת בסיס סידית / מילוי בפנים על טיח ובטון חדשים.",
+  "url": "https://tambour.co.il/tech-doc/000000731500401800/ZTD/",
+  "notes_en": "6-7 m2/L in one coat. Followed by 2-3 coats of Gmar Sid Super or Polysid; if the topcoat is acrylic, apply Bonderol Super over it.",
+  "notes_he": "6-7 מ״ר לליטר בשכבה אחת. לאחריה 2-3 שכבות גמר סיד סופר או פוליסיד; אם הצבע העליון אקרילי, יש למרוח מעליו בונדרול סופר."
+ },
+ {
+  "id": "primer-substrates-w",
+  "he": "פריימר לתשתיות W",
+  "en": "Primer for substrates W",
+  "codes": "738-501",
+  "type": "primer",
+  "coats": 1,
+  "variants": [
+   {
+    "en": "standard",
+    "he": "רגיל",
+    "low": 6,
+    "high": 8
+   }
+  ],
+  "use_en": "Bonding primer between plaster, black plaster, cement render, gypsum board, concrete and the Supercryl family / coloured render / mineral renders. Interior and exterior.",
+  "use_he": "פריימר מקשר בין טיח, טיח שחור, רנדר צמנט, לוחות גבס ובטון לבין משפחת סופרקריל / רנדר צבעוני / טיח מינרלי. פנים וחוץ.",
+  "url": "https://tambour.co.il/tech-doc/000000738501401800/ZTD/",
+  "notes_en": "6-8 m2/L in one coat. Dilute up to 25% tap water. Not for previously painted walls (use Yessod Kosher T 737-000 there).",
+  "notes_he": "6-8 מ״ר לליטר בשכבה אחת. דילול עד 25% מי ברז. לא לקירות שצבעו בעבר (לשם כך יסוד כשר T 737-000)."
+ }
+]

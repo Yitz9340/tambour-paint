@@ -1424,9 +1424,11 @@ function photoDrawPoly() {
 }
 function photoLoad(file) {
   if (!file) return;
-  const fail = () => { const el = $('#photoStatus'); if (el) el.textContent = t('photoLoadErr'); };
-  const use = img => {
-    const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+  const fail = msg => {
+    const el = $('#photoStatus');
+    if (el) el.textContent = msg || t('photoLoadErr');
+  };
+  const show = (src, iw, ih) => {
     if (!iw || !ih) return fail();
     const scale = Math.min(1, PHOTO_MAX / Math.max(iw, ih));
     const W = Math.max(1, Math.round(iw * scale));
@@ -1434,34 +1436,51 @@ function photoLoad(file) {
     const off = document.createElement('canvas');
     off.width = W; off.height = H;
     const ctx = off.getContext('2d');
-    ctx.drawImage(img, 0, 0, W, H);
-    let data;
-    try { data = ctx.getImageData(0, 0, W, H); } catch (e) { return fail(); }
-    PH.W = W; PH.H = H;
-    PH.base = new Uint8ClampedArray(data.data);
-    PH.undo = []; PH.drag = null; PH.poly = null;
-    photoAllocate();
-    PH.ready = true;
-    const stage = $('#photoStage'), tools = $('#photoTools');
+    let data = null;
+    try {
+      ctx.drawImage(src, 0, 0, W, H);
+      data = ctx.getImageData(0, 0, W, H);
+    } catch (e) { data = null; }
+    if (!data) return fail();
+    // Put the photo on screen first, so a failure later cannot leave a blank view.
+    const cv = $('#photoCanvas');
+    if (cv) {
+      cv.width = W; cv.height = H;
+      try { cv.getContext('2d').drawImage(off, 0, 0); } catch (e) { /* ignore */ }
+    }
+    const stage = $('#photoStage');
     if (stage) stage.hidden = false;
-    if (tools) tools.hidden = false;
-    photoComposite();
-    renderPhotoSurfaces();
-    photoStatus(scale < 1 ? t('photoScaled', { w: W, h: H }) : '');
+    try {
+      PH.W = W; PH.H = H;
+      PH.base = new Uint8ClampedArray(data.data);
+      PH.undo = []; PH.drag = null; PH.poly = null;
+      photoAllocate();
+      PH.ready = true;
+      const tools = $('#photoTools');
+      if (tools) tools.hidden = false;
+      photoComposite();
+      renderPhotoSurfaces();
+      photoStatus(scale < 1 ? t('photoScaled', { w: W, h: H }) : '');
+    } catch (e) {
+      PH.ready = false;
+      fail(t('photoLoadErr'));
+    }
   };
-  if (window.createImageBitmap) {
-    createImageBitmap(file, { imageOrientation: 'from-image' }).then(use).catch(() => {
-      const img = new Image();
-      img.onload = () => use(img);
-      img.onerror = fail;
-      img.src = URL.createObjectURL(file);
-    });
-  } else {
-    const img = new Image();
-    img.onload = () => use(img);
-    img.onerror = fail;
-    img.src = URL.createObjectURL(file);
-  }
+  // The <img> path decodes and scales in one step and works in every Android
+  // WebView; createImageBitmap is the fallback if the image element cannot read
+  // the file at all.
+  const url = URL.createObjectURL(file);
+  const img = new Image();
+  img.onload = () => {
+    show(img, img.naturalWidth, img.naturalHeight);
+    try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
+  };
+  img.onerror = () => {
+    try { URL.revokeObjectURL(url); } catch (e) { /* ignore */ }
+    if (!window.createImageBitmap) return fail();
+    createImageBitmap(file).then(bmp => show(bmp, bmp.width, bmp.height)).catch(() => fail());
+  };
+  img.src = url;
 }
 
 function photoPointToPixel(clientX, clientY) {
@@ -2076,9 +2095,13 @@ function wire() {
   const ps = $('#photoShoot');
   if (ps) ps.addEventListener('click', () => $('#photoCam').click());
   const onPhotoFile = e => {
-    const f = e.target.files && e.target.files[0];
-    if (f) photoLoad(f);
-    e.target.value = '';
+    const input = e.target;
+    const f = input.files && input.files[0];
+    if (!f) return;
+    photoLoad(f);
+    // Clearing the input straight away makes some Android WebViews drop the
+    // file before it is read, so it is cleared after the decode has started.
+    setTimeout(() => { try { input.value = ''; } catch (err) { /* ignore */ } }, 2000);
   };
   const pfi = $('#photoFile');
   if (pfi) pfi.addEventListener('change', onPhotoFile);

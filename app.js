@@ -43,6 +43,9 @@ const T = {
     photoReset: 'איפוס אזורים',
     photoPrivate: 'התמונה נשארת במכשיר: אין העלאה, אין שרת, ועובד גם בלי קשר.',
     photoTol: 'סבילות צבע',
+    photoStrength: 'עוצמת צבע',
+    photoClean: 'ניקוי קצוות',
+    photoCleanDone: 'הקצוות נוקו.',
     photoUndo: 'ביטול',
     photoRegions: 'אזורים: {n}',
     photoActive: 'משטח פעיל: {k}. הקישו על התמונה כדי להוסיף אזור.',
@@ -149,6 +152,9 @@ const T = {
     photoReset: 'Reset regions',
     photoPrivate: 'The photo stays on the device: no upload, no server, and it works with no signal.',
     photoTol: 'Colour tolerance',
+    photoStrength: 'Colour strength',
+    photoClean: 'Clean edges',
+    photoCleanDone: 'Edges cleaned.',
     photoUndo: 'Undo',
     photoRegions: 'Regions: {n}',
     photoActive: 'Active surface: {k}. Tap the photo to add a region.',
@@ -612,7 +618,7 @@ const PH = {
   W: 0, H: 0, ready: false,
   base: null, out: null, idx: null, ac: null,
   grid: null, low: null, surf: {}, stack: null,
-  mode: 'auto', brush: 26, tol: 65, undo: [], drag: null, poly: null, tolT: null
+  mode: 'auto', brush: 26, tol: 65, strength: 55, undo: [], drag: null, poly: null, tolT: null
 };
 
 function hexRgb(hx) {
@@ -705,9 +711,29 @@ function boxBlur8(src, W, H, r) {
    switch or a cable. Smooth plaster, a stain and a shadow are not busy. */
 function busyMask(grid) {
   const W = grid.W, H = grid.H, N = W * H;
-  const blurred = boxBlur8(grid.edge, W, H, 4);
+  const blurred = boxBlur8(grid.edge, W, H, 2);
   const busy = new Uint8Array(N);
   for (let p = 0; p < N; p++) if (blurred[p] > 6) busy[p] = 1;
+  /* A single stain speck is busy too, but it is not an object: only busy areas
+     big enough to be a socket, a switch or a cable are kept. */
+  const seen = new Uint8Array(N), stack = new Int32Array(N);
+  const minObj = Math.max(260, Math.round(N * 0.0006));
+  for (let p0 = 0; p0 < N; p0++) {
+    if (!busy[p0] || seen[p0]) continue;
+    let sp = 0;
+    const members = [];
+    stack[sp++] = p0; seen[p0] = 1;
+    while (sp) {
+      const p = stack[--sp];
+      members.push(p);
+      const x = p % W;
+      if (x > 0 && busy[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && busy[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && busy[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && busy[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (members.length < minObj) for (let i = 0; i < members.length; i++) busy[members[i]] = 0;
+  }
   return busy;
 }
 
@@ -768,15 +794,16 @@ function photoAllocate() {
   gridMaps(PH.grid);
   PH.barrier = barrierMask(PH.grid);
   PH.busy = busyMask(PH.grid);
+  PH.protect = dilateMask(PH.busy, PH.W, PH.H, 3);
   PH.low = photoHalfGrid();
   PH.low.barrier = barrierMask(PH.low);
   PH.surf = {};
   const lN = PH.low.W * PH.low.H;
   SURFACES.forEach(k => {
     PH.surf[k] = {
-      seeds: [], strokes: [], polys: [],
+      seeds: [], strokes: [], polys: [], skirtRow: 0,
       lmask: new Uint8Array(lN), lstack: new Int32Array(lN),
-      mask: new Uint8Array(N), alpha: new Uint8Array(N),
+      mask: new Uint8Array(N), autoMask: new Uint8Array(N), alpha: new Uint8Array(N),
       tmp: new Uint8Array(N), tmp2: new Uint8Array(N),
       opacity: (S.photo.opacity && S.photo.opacity[k] != null) ? S.photo.opacity[k] : 100
     };
@@ -823,6 +850,7 @@ function photoFillLow(k, seed) {
      tone change. The skirting itself is the stop: for every column, the
      strongest horizontal edge below the seed is where the fill may not pass. */
   const yStart = Math.max(1, sy + Math.round(H * 0.25));
+  s.skirtRow = 0;
   let skirtRow = H, skirtSum = 0;
   for (let y = yStart; y < H - 1; y++) {
     const row = y * W;
@@ -830,6 +858,7 @@ function photoFillLow(k, seed) {
     for (let x = 0; x < W; x++) sum += Math.abs(lum[row + W + x] - lum[row - W + x]);
     if (sum > skirtSum) { skirtSum = sum; skirtRow = y; }
   }
+  if (skirtSum > 0) s.skirtRow = skirtRow * 2;
   const si = start * 4;
   const sr = base[si], sg = base[si + 1], sb = base[si + 2], lumSeed = lum[start];
   let sp = 0;
@@ -1039,8 +1068,8 @@ function photoGrow(k, passes) {
 function photoCarveBusy(k) {
   const s = PH.surf[k];
   if (!s) return;
-  const N = PH.W * PH.H, m = s.mask, busy = PH.busy;
-  for (let p = 0; p < N; p++) if (m[p] && busy[p]) m[p] = 0;
+  const N = PH.W * PH.H, m = s.mask, prot = PH.protect;
+  for (let p = 0; p < N; p++) if (m[p] && prot[p]) m[p] = 0;
 }
 
 /* Close the tiny pinholes a stain leaves behind, whatever their outline looks
@@ -1064,7 +1093,7 @@ function photoFillSpecks(k) {
     if (p < N - W) push(p + W);
   }
   const seen = new Uint8Array(N);
-  const maxArea = 260;
+  const maxArea = 1500;
   for (let p0 = 0; p0 < N; p0++) {
     if (m[p0] || outside[p0] || seen[p0]) continue;
     sp = 0;
@@ -1080,7 +1109,9 @@ function photoFillSpecks(k) {
       if (p >= W && !m[p - W] && !outside[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
       if (p < N - W && !m[p + W] && !outside[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
     }
-    if (members.length <= maxArea) {
+    let guarded = false;
+    for (let i = 0; i < members.length; i++) if (PH.protect[members[i]]) { guarded = true; break; }
+    if (!guarded && members.length <= maxArea) {
       for (let i = 0; i < members.length; i++) m[members[i]] = 255;
     }
   }
@@ -1166,6 +1197,70 @@ function photoPolyFill(k, poly) {
   }
 }
 
+/* The clean-up that runs automatically and again from the Clean edges button:
+   snap the bottom to the skirting line, drop anything below it, open out thin
+   trails, remove small stray blobs, and keep off the protected objects. */
+function photoClean(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, t = s.tmp, auto = s.autoMask;
+  const busy = PH.busy;
+  // 1. keep off the protected objects
+  for (let p = 0; p < N; p++) if (m[p] && busy[p] && auto[p]) m[p] = 0;
+  // 2. nothing below the skirting line
+  if (s.skirtRow && s.skirtRow < H) {
+    for (let y = s.skirtRow; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) if (auto[row + x]) m[row + x] = 0;
+    }
+  }
+  // 3. opening: a trail one or two pixels wide does not survive
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const p = row + x;
+      if (!m[p]) { t[p] = 0; continue; }
+      if (!auto[p]) { t[p] = 255; continue; }
+      const ok = (x > 0 && m[p - 1]) && (x < W - 1 && m[p + 1]) && (y > 0 && m[p - W]) && (y < H - 1 && m[p + W]);
+      t[p] = ok ? 255 : 0;
+    }
+  }
+  m.set(t);
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const p = row + x;
+      if (m[p]) { t[p] = 255; continue; }
+      if (auto[p]) { t[p] = 0; continue; }
+      const ok = (x > 0 && m[p - 1]) || (x < W - 1 && m[p + 1]) || (y > 0 && m[p - W]) || (y < H - 1 && m[p + W]);
+      t[p] = ok ? 255 : 0;
+    }
+  }
+  m.set(t);
+  // 4. small disconnected blobs
+  const seen = s.tmp2, stack = PH.stack;
+  seen.fill(0);
+  const minArea = 500;
+  for (let p0 = 0; p0 < N; p0++) {
+    if (!m[p0] || seen[p0]) continue;
+    let sp = 0;
+    const members = [];
+    stack[sp++] = p0; seen[p0] = 1;
+    while (sp) {
+      const p = stack[--sp];
+      members.push(p);
+      const x = p % W;
+      if (x > 0 && m[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && m[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && m[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && m[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (members.length < minArea) for (let i = 0; i < members.length; i++) m[members[i]] = 0;
+  }
+  // 5. close the small rings the object carve left behind
+  photoFillSpecks(k);
+}
+
 function photoMorph(k) {
   const s = PH.surf[k];
   if (!s) return;
@@ -1243,9 +1338,11 @@ function photoRebuild(k) {
     photoHoles(k);
     photoFillSpecks(k);
     photoGrow(k, 2);
+    s.autoMask.set(s.mask);
   }
   for (let i = 0; i < s.polys.length; i++) photoPolyFill(k, s.polys[i]);
   for (let i = 0; i < s.strokes.length; i++) photoStrokeApply(k, s.strokes[i]);
+  photoClean(k);
   photoMorph(k);
   photoFeather(k);
 }
@@ -1263,7 +1360,8 @@ function photoComposite() {
     const key = SURFACES[i];
     const c = byCode(S.photo.colours[key]);
     const rgb = c && c.hx ? hexRgb(c.hx) : null;
-    tgt[i + 1] = rgb ? rgbToHueSat(rgb[0], rgb[1], rgb[2]) : null;
+    const hs = rgb ? rgbToHueSat(rgb[0], rgb[1], rgb[2]) : null;
+    tgt[i + 1] = hs ? [hs[0], hs[1] * (PH.strength / 100)] : null;
     if (!rgb) continue;
     const s = PH.surf[key];
     if (!s) continue;
@@ -1561,6 +1659,7 @@ function renderPhotoSurfaces() {
     e.stopPropagation();
     pickPhotoColour(b.dataset.photoPick);
   }));
+  photoChip();
   $$('[data-photo-clear]').forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
     const k = b.dataset.photoClear;
@@ -1576,10 +1675,28 @@ function renderPhotoSurfaces() {
 }
 
 /* Keep the sliders and the mode buttons showing the active surface's values. */
+function photoChip() {
+  const el = $('#photoChip');
+  if (!el) return;
+  const k = S.photo.active;
+  const c = byCode(S.photo.colours[k]);
+  const sw = c && c.hx
+    ? 'style="background:' + c.hx + '"'
+    : 'style="background:repeating-linear-gradient(45deg,#f2efe9,#f2efe9 6px,#e6e1d8 6px,#e6e1d8 12px)"';
+  el.hidden = false;
+  el.innerHTML = '<span class="chip-sw" ' + sw + '></span>' +
+    '<span class="chip-meta">' +
+    '<span class="chip-code">' + (c ? esc(c.c) : '—') + '</span>' +
+    '<span class="chip-name" dir="ltr">' + (c ? esc(c.en || c.he || '') : esc(t('noColour'))) + '</span>' +
+    '<span class="chip-surf">' + esc(t(k)) + '</span></span>';
+}
+
 function photoSyncControls() {
   const s = PH.surf[S.photo.active];
   const op = $('#photoOpacity'), opv = $('#photoOpacityVal');
   if (op && s) { op.value = String(s.opacity); if (opv) opv.textContent = s.opacity + '%'; }
+  const st = $('#photoStrength'), stv = $('#photoStrengthVal');
+  if (st) { st.value = String(PH.strength); if (stv) stv.textContent = PH.strength + '%'; }
   const bs = $('#photoBrush'), bsv = $('#photoBrushVal');
   if (bs) { bs.value = String(PH.brush); if (bsv) bsv.textContent = PH.brush; }
   const tl = $('#photoTol'), tlv = $('#photoTolVal');
@@ -1990,6 +2107,21 @@ function wire() {
     if (lv) lv.textContent = v + '%';
     photoComposite();
     renderPhotoSurfaces();
+  });
+  const pst = $('#photoStrength');
+  if (pst) pst.addEventListener('input', e => {
+    PH.strength = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+    const lv = $('#photoStrengthVal');
+    if (lv) lv.textContent = PH.strength + '%';
+    photoComposite();
+  });
+  const pcl2 = $('#photoCleanBtn');
+  if (pcl2) pcl2.addEventListener('click', () => {
+    if (!PH.ready) return;
+    SURFACES.forEach(k => { const s = PH.surf[k]; if (s && (s.seeds.length || s.strokes.length || s.polys.length)) { photoClean(k); photoMorph(k); photoFeather(k); } });
+    photoComposite();
+    renderPhotoSurfaces();
+    photoStatus(t('photoCleanDone'));
   });
   const pb = $('#photoBrush');
   if (pb) pb.addEventListener('input', e => {

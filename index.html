@@ -79,6 +79,8 @@
         <canvas id="photoCanvas" width="900" height="600" role="img" aria-label="תצוגת התמונה"></canvas>
       </div>
 
+      <div class="photo-chip" id="photoChip" hidden></div>
+
       <div class="card" id="photoTools" hidden>
         <div class="seg" id="photoModes" role="group">
           <button class="mode" type="button" data-mode="auto" data-i18n="photoModeAuto">מילוי</button>
@@ -105,7 +107,13 @@
           <button id="photoPolyDone" class="btn primary" type="button" data-i18n="photoPolyDone">סגירת צורה</button>
           <button id="photoPolyCancel" class="btn" type="button" data-i18n="photoPolyCancel">ביטול צורה</button>
         </div>
+        <div class="tol-row" style="margin-top:6px">
+          <span class="micro" data-i18n="photoStrength">עוצמת צבע</span>
+          <input id="photoStrength" type="range" min="0" max="100" step="5" value="55">
+          <span class="tol-val" id="photoStrengthVal">55%</span>
+        </div>
         <div class="btn-row" style="margin-top:10px">
+          <button id="photoCleanBtn" class="btn primary" type="button" data-i18n="photoClean">ניקוי קצוות</button>
           <button id="photoUndo" class="btn" type="button" data-i18n="photoUndo">ביטול</button>
         </div>
         <p class="micro" style="margin-top:8px" data-i18n="photoNote"></p>

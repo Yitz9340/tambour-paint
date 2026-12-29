@@ -680,8 +680,30 @@ function gridMaps(grid) {
       edge[p] = g > 255 ? 255 : g;
     }
   }
+  /* Colour edge: how much the chromaticity changes, which ignores a change in
+     brightness alone. A sunlit patch has almost none; a socket, a cable, a
+     cabinet or a pane of glass has plenty. */
+  const cr = new Int16Array(N), cg = new Int16Array(N);
+  for (let p = 0, i = 0; p < N; p++, i += 4) {
+    const sum = b[i] + b[i + 1] + b[i + 2] + 1;
+    cr[p] = (255 * b[i]) / sum;
+    cg[p] = (255 * b[i + 1]) / sum;
+  }
+  const cedge = new Uint8Array(N);
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const p = row + x;
+      const xl = x > 0 ? p - 1 : p, xr = x < W - 1 ? p + 1 : p;
+      const yu = y > 0 ? p - W : p, yd = y < H - 1 ? p + W : p;
+      const g = Math.abs(cr[xr] - cr[xl]) + Math.abs(cg[xr] - cg[xl]) +
+                Math.abs(cr[yd] - cr[yu]) + Math.abs(cg[yd] - cg[yu]);
+      cedge[p] = g > 255 ? 255 : g;
+    }
+  }
   grid.lum = lum;
   grid.edge = edge;
+  grid.cedge = cedge;
 }
 
 /* A separable box blur over an 8-bit map. */
@@ -737,7 +759,82 @@ function busyMask(grid) {
        Only the hard ones stay protected, so a plaster patch tints as wall. */
     let hard = 0;
     for (let i = 0; i < members.length; i++) if (grid.edge[members[i]] > 26) hard++;
-    if (hard / members.length < 0.035) for (let i = 0; i < members.length; i++) busy[members[i]] = 0;
+    if (hard / members.length < 0.035) { for (let i = 0; i < members.length; i++) busy[members[i]] = 0; continue; }
+    /* A long thin band is not an object either: it is where a sunlit patch meets
+       the shaded wall. Left in, it carved a pale line along that boundary. */
+    let bx0 = W, bx1 = 0, by0 = H, by1 = 0;
+    for (let i = 0; i < members.length; i++) {
+      const q = members[i], qx = q % W, qy = (q - qx) / W;
+      if (qx < bx0) bx0 = qx; if (qx > bx1) bx1 = qx;
+      if (qy < by0) by0 = qy; if (qy > by1) by1 = qy;
+    }
+    const bw = bx1 - bx0 + 1, bh = by1 - by0 + 1;
+    if (Math.min(bw, bh) < 12) for (let i = 0; i < members.length; i++) busy[members[i]] = 0;
+  }
+  /* A boundary between sun and shade is a band a few pixels wide, and a band
+     survives every test above when it touches a real object. Opening the mask
+     (shrink then grow) removes anything thinner than the window it is opened
+     with, so only things with real body stay protected. */
+  const sweep = (m, r, takeMin) => {
+    const tmp = new Uint8Array(N), out = new Uint8Array(N);
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        let v = takeMin ? 1 : 0;
+        for (let k = -r; k <= r; k++) {
+          const xx = Math.min(W - 1, Math.max(0, x + k));
+          const t = m[row + xx];
+          if (takeMin) { if (!t) { v = 0; break; } } else if (t) { v = 1; break; }
+        }
+        tmp[row + x] = v;
+      }
+    }
+    for (let x = 0; x < W; x++) {
+      for (let y = 0; y < H; y++) {
+        let v = takeMin ? 1 : 0;
+        for (let k = -r; k <= r; k++) {
+          const yy = Math.min(H - 1, Math.max(0, y + k));
+          const t = tmp[yy * W + x];
+          if (takeMin) { if (!t) { v = 0; break; } } else if (t) { v = 1; break; }
+        }
+        out[y * W + x] = v;
+      }
+    }
+    return out;
+  };
+  const opened = sweep(sweep(busy, 3, true), 3, false);
+  for (let p = 0; p < N; p++) if (!opened[p] && busy[p]) busy[p] = 0;
+  /* A white socket plate on a grey wall has almost no colour edge, and a bright
+     sunlit patch is not an object either. What separates them is size and
+     position: a socket is a small bright island inside the wall, a sunlit patch
+     is huge or runs off the edge of the photo. */
+  const b = grid.base;
+  const bright = new Uint8Array(N);
+  for (let p = 0, i = 0; p < N; p++, i += 4) if (((b[i] * 77 + b[i + 1] * 150 + b[i + 2] * 29) >> 8) > 150) bright[p] = 1;
+  const seen2 = new Uint8Array(N);
+  for (let p0 = 0; p0 < N; p0++) {
+    if (!bright[p0] || seen2[p0] || busy[p0]) continue;
+    let sp = 0, size = 0, x0 = W, x1 = 0, y0 = H, y1 = 0, edge = 0;
+    stack[sp++] = p0; seen2[p0] = 1;
+    while (sp) {
+      const p = stack[--sp];
+      size++;
+      const x = p % W, y = (p - x) / W;
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) edge = 1;
+      if (x > 0 && bright[p - 1] && !seen2[p - 1]) { seen2[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && bright[p + 1] && !seen2[p + 1]) { seen2[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && bright[p - W] && !seen2[p - W]) { seen2[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && bright[p + W] && !seen2[p + W]) { seen2[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (edge || size < 250) continue;
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (Math.min(bw, bh) < 14 || bw * bh > N * 0.025) continue;
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
+      const p = y * W + x;
+      if (bright[p]) busy[p] = 1;
+    }
   }
   return busy;
 }
@@ -1444,36 +1541,86 @@ function photoStrokeApply(k, stroke) {
 }
 
 /* Where a sunlit patch meets the shaded wall the fill legitimately stops for a
-   pixel, which left a grey seam across the wall. A pixel that is wall on three
-   sides and sits between its neighbours in brightness is a blend pixel, not an
-   object, so it joins. */
+   few pixels, which left a pale seam across the wall. A pixel that is wall on
+   both sides of it and sits between them in brightness is a blend pixel, not an
+   object, so it joins. Repeated until the seam is closed. */
+/* A socket plate is the same colour as the wall, so no tone test finds it. What
+   it is, though, is a small pocket closed off by its own outline. Anything shut
+   in by hard edges that the fill did not start in is an object, so it is taken
+   back out of the mask. */
+function photoCarveEnclosed(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, bar = PH.barrier;
+  const seen = new Uint8Array(N), stack = new Int32Array(N);
+  const seedAt = new Uint8Array(N);
+  for (let i = 0; i < s.seeds.length; i++) {
+    const x = Math.floor(s.seeds[i].x), y = Math.floor(s.seeds[i].y);
+    for (let dy = -2; dy <= 2; dy++) {
+      const yy = y + dy;
+      if (yy < 0 || yy >= H) continue;
+      for (let dx = -2; dx <= 2; dx++) {
+        const xx = x + dx;
+        if (xx < 0 || xx >= W) continue;
+        seedAt[yy * W + xx] = 1;
+      }
+    }
+  }
+  const members = [];
+  for (let p0 = 0; p0 < N; p0++) {
+    if (bar[p0] || seen[p0]) continue;
+    let sp = 0, touch = 0, hasSeed = 0;
+    members.length = 0;
+    stack[sp++] = p0; seen[p0] = 1;
+    while (sp) {
+      const p = stack[--sp];
+      members.push(p);
+      const x = p % W, y = (p - x) / W;
+      if (x === 0 || y === 0 || x === W - 1 || y === H - 1) touch = 1;
+      if (seedAt[p]) hasSeed = 1;
+      if (x > 0 && !bar[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && !bar[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && !bar[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && !bar[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (touch || hasSeed || members.length > N * 0.08) continue;
+    for (let i = 0; i < members.length; i++) { const p = members[i]; PH.protect[p] = 1; if (m[p]) m[p] = 0; }
+  }
+}
+
 function photoSealSeams(k) {
   const s = PH.surf[k];
   if (!s) return;
   const W = PH.W, H = PH.H, N = W * H, m = s.mask, base = PH.base;
   const add = new Uint8Array(N);
   const lumAt = p => (base[p * 4] * 77 + base[p * 4 + 1] * 150 + base[p * 4 + 2] * 29) >> 8;
-  for (let y = 1; y < H - 1; y++) {
-    const row = y * W;
-    for (let x = 1; x < W - 1; x++) {
-      const p = row + x;
-      if (m[p] || PH.window[p]) continue;
-      let n = 0, mn = 255, mx = 0;
-      const check = q => {
-        if (!m[q]) return;
-        n++;
-        const l = lumAt(q);
-        if (l < mn) mn = l;
-        if (l > mx) mx = l;
-      };
-      check(p - 1); check(p + 1); check(p - W); check(p + W);
-      if (n < 3) continue;
-      const l = lumAt(p);
-      if (l < mn - 3 || l > mx + 3) continue;
-      add[p] = 1;
+  for (let iter = 0; iter < 5; iter++) {
+    add.fill(0);
+    let added = 0;
+    for (let y = 1; y < H - 1; y++) {
+      const row = y * W;
+      for (let x = 1; x < W - 1; x++) {
+        const p = row + x;
+        if (m[p] || PH.window[p]) continue;
+        const L = m[p - 1], R = m[p + 1], U = m[p - W], D = m[p + W];
+        const n = (L ? 1 : 0) + (R ? 1 : 0) + (U ? 1 : 0) + (D ? 1 : 0);
+        if (n < 2) continue;
+        /* Only a gap between two filled sides counts. A corner would let the
+           mask creep outwards into the ceiling or the window reveal. */
+        if (n === 2 && !((L && R) || (U && D))) continue;
+        let mn = 255, mx = 0;
+        if (L) { const l = lumAt(p - 1); if (l < mn) mn = l; if (l > mx) mx = l; }
+        if (R) { const l = lumAt(p + 1); if (l < mn) mn = l; if (l > mx) mx = l; }
+        if (U) { const l = lumAt(p - W); if (l < mn) mn = l; if (l > mx) mx = l; }
+        if (D) { const l = lumAt(p + W); if (l < mn) mn = l; if (l > mx) mx = l; }
+        const l = lumAt(p);
+        if (l < mn - 4 || l > mx + 4) continue;
+        add[p] = 1; added++;
+      }
     }
+    if (!added) break;
+    for (let p = 0; p < N; p++) if (add[p]) { m[p] = 255; s.gapMark[p] = 1; }
   }
-  for (let p = 0; p < N; p++) if (add[p]) { m[p] = 255; s.gapMark[p] = 1; }
 }
 
 function photoPolyFill(k, poly) {
@@ -1741,14 +1888,17 @@ function photoRebuild(k) {
     photoHoles(k);
     photoFillSpecks(k);
     photoFillGaps(k);
-    photoSealSeams(k);
     photoGrow(k, 2);
     s.autoMask.set(s.mask);
   }
   for (let i = 0; i < s.polys.length; i++) photoPolyFill(k, s.polys[i]);
   for (let i = 0; i < s.strokes.length; i++) photoStrokeApply(k, s.strokes[i]);
   photoClean(k);
+  photoCarveEnclosed(k);
   photoMorph(k);
+  /* Last, after the carving and the tidying: anything that sealed the seam
+     earlier was carved open again by the object pass. */
+  photoSealSeams(k);
   photoFeather(k);
 }
 

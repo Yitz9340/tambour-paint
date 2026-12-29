@@ -27,6 +27,7 @@ const T = {
     navPhoto: 'תמונה',
     photoHint: 'צלמו חדר או בחרו תמונה, הקישו על משטח, והחליפו את הצבע. הגוון והרוויה מוחלפים והצל נשאר. תצוגה מקדימה בלבד, לא התחייבות להתאמת צבע.',
     photoChoose: 'בחירת תמונה',
+    photoShoot: 'צלם',
     photoReset: 'איפוס אזורים',
     photoPrivate: 'התמונה נשארת במכשיר: אין העלאה, אין שרת, ועובד גם בלי קשר.',
     photoTol: 'סבילות צבע',
@@ -120,6 +121,7 @@ const T = {
     navPhoto: 'Photo',
     photoHint: 'Photograph a room or pick a photo, tap a surface, and swap the colour. Hue and saturation are replaced and the shading stays. A preview, not a promise that the paint will match.',
     photoChoose: 'Choose a photo',
+    photoShoot: 'Take a photo',
     photoReset: 'Reset regions',
     photoPrivate: 'The photo stays on the device: no upload, no server, and it works with no signal.',
     photoTol: 'Colour tolerance',
@@ -584,7 +586,7 @@ const PHOTO_MAX = 900;                 // working resolution, longest side
 const PH = {
   W: 0, H: 0, ready: false,
   base: null, out: null, idx: null, ac: null,
-  surf: {}, stack: null, edge: null, edgeMax: 24, undo: [], tol: 26, name: ''
+  surf: {}, stack: null, edge: null, lum: null, edgeMax: 20, lumCap: 56, morph: true, morphRuns: 2, undo: [], tol: 26, name: ''
 };
 
 function hexRgb(hx) {
@@ -633,17 +635,26 @@ function photoAllocate() {
   PH.ac = new Uint8Array(N);
   PH.stack = new Int32Array(N);
   PH.out = new ImageData(PH.W, PH.H);
-  PH.edge = photoEdgeMap();
+  PH.grid = { W: PH.W, H: PH.H, base: PH.base };
+  gridMaps(PH.grid);
+  PH.edge = PH.grid.edge;
+  PH.lum = PH.grid.lum;
+  PH.low = photoHalfGrid();
   PH.surf = {};
+  const lN = PH.low.W * PH.low.H;
   SURFACES.forEach(k => {
-    PH.surf[k] = { seeds: [], mask: new Uint8Array(N), alpha: new Uint8Array(N), tmp: new Uint8Array(N) };
+    PH.surf[k] = {
+      seeds: [], lmask: new Uint8Array(lN), lstack: new Int32Array(lN),
+      mask: new Uint8Array(N), alpha: new Uint8Array(N), tmp: new Uint8Array(N)
+    };
   });
 }
 
-/* A gradient map of the photo, so the fill stops at a real edge (a corner, a
-   frame, a piece of furniture) instead of walking through it. */
-function photoEdgeMap() {
-  const W = PH.W, H = PH.H, N = W * H, b = PH.base;
+/* A gradient map of a grid, so the fill stops at a real edge (a corner, a
+   frame, a piece of furniture) instead of walking through it. Returns luma too,
+   which the fill uses as a second limit. */
+function gridMaps(grid) {
+  const W = grid.W, H = grid.H, N = W * H, b = grid.base;
   const lum = new Uint8Array(N);
   for (let p = 0, i = 0; p < N; p++, i += 4) {
     lum[p] = (b[i] * 77 + b[i + 1] * 150 + b[i + 2] * 29) >> 8;
@@ -659,24 +670,74 @@ function photoEdgeMap() {
       edge[p] = g > 255 ? 255 : g;
     }
   }
+  grid.lum = lum;
+  grid.edge = edge;
   return edge;
 }
 
-/* Seeded region fill. Two limits keep it on one surface: each step may differ
-   from the pixel it came from by only about half the tolerance, so a smooth
-   shading gradient is followed but a real edge stops it, and no pixel may sit
-   more than 1.8x the tolerance from the seed, so the fill cannot drift across
-   the photo. */
+/* The fill runs on a half-resolution copy of the photo: noise averages out, so
+   the region it grows has a smooth outline, and it is four times cheaper. The
+   outline is then lifted back to full resolution, where the edge map still
+   decides the fine boundary. */
+function photoHalfGrid() {
+  const W = PH.W, H = PH.H, lw = Math.max(1, Math.round(W / 2)), lh = Math.max(1, Math.round(H / 2));
+  const base = new Uint8ClampedArray(lw * lh * 4);
+  for (let y = 0; y < lh; y++) {
+    for (let x = 0; x < lw; x++) {
+      let r = 0, g = 0, b = 0, n = 0;
+      for (let dy = 0; dy < 2; dy++) {
+        const sy = Math.min(H - 1, y * 2 + dy);
+        for (let dx = 0; dx < 2; dx++) {
+          const sx = Math.min(W - 1, x * 2 + dx);
+          const i = (sy * W + sx) * 4;
+          r += PH.base[i]; g += PH.base[i + 1]; b += PH.base[i + 2]; n++;
+        }
+      }
+      const j = (y * lw + x) * 4;
+      base[j] = r / n; base[j + 1] = g / n; base[j + 2] = b / n; base[j + 3] = 255;
+    }
+  }
+  const grid = { W: lw, H: lh, base: base };
+  gridMaps(grid);
+  // A thin edge at full resolution (a window bar, a frame line) would average
+  // away here, so the half grid takes the strongest edge in each 2x2 block.
+  const fe = PH.grid.edge, W0 = PH.W, H0 = PH.H;
+  for (let y = 0; y < lh; y++) {
+    for (let x = 0; x < lw; x++) {
+      let mx = 0;
+      for (let dy = 0; dy < 2; dy++) {
+        const sy = Math.min(H0 - 1, y * 2 + dy);
+        for (let dx = 0; dx < 2; dx++) {
+          const v = fe[sy * W0 + Math.min(W0 - 1, x * 2 + dx)];
+          if (v > mx) mx = v;
+        }
+      }
+      grid.edge[y * lw + x] = mx;
+    }
+  }
+  return grid;
+}
+
+/* Seeded region fill on the half grid. Two limits keep it on one surface: each
+   step may differ from the pixel it came from by only about half the tolerance,
+   so a smooth shading gradient is followed but a real edge stops it; and no
+   pixel may sit more than 1.25x the tolerance from the seed, nor more than
+   lumCap in brightness, so the fill cannot drift across the photo or onto a
+   window. */
 function photoFill(k, seed) {
   const s = PH.surf[k];
   if (!s) return;
-  const base = PH.base, W = PH.W, H = PH.H, mask = s.mask, stack = PH.stack;
-  const start = seed.y * W + seed.x;
+  const low = PH.low, W = low.W, H = low.H, base = low.base, lum = low.lum, edge = low.edge;
+  const mask = s.lmask, stack = s.lstack;
+  const sx = Math.min(W - 1, Math.max(0, Math.floor(seed.x / 2)));
+  const sy = Math.min(H - 1, Math.max(0, Math.floor(seed.y / 2)));
+  const start = sy * W + sx;
   if (mask[start]) return;
   const tol = PH.tol, cap = tol * 1.25, cap2 = cap * cap;
   const step = Math.max(8, Math.min(20, Math.round(tol * 0.45))), step2 = step * step;
+  const lumCap = PH.lumCap, edgeMax = PH.edgeMax;
   const si = start * 4;
-  const sr = base[si], sg = base[si + 1], sb = base[si + 2];
+  const sr = base[si], sg = base[si + 1], sb = base[si + 2], lumSeed = lum[start];
   let sp = 0;
   mask[start] = 255; stack[sp++] = start;
   while (sp) {
@@ -693,10 +754,42 @@ function photoFill(k, seed) {
       const qi = q * 4;
       const d1 = base[qi] - r, d2 = base[qi + 1] - g, d3 = base[qi + 2] - b;
       if (d1 * d1 + d2 * d2 + d3 * d3 > step2) continue;
-      if (PH.edge[q] > PH.edgeMax) continue;
+      if (edge[q] > edgeMax) continue;
+      const dl = lum[q] - lumSeed;
+      if (dl > lumCap || dl < -lumCap) continue;
       const e1 = base[qi] - sr, e2 = base[qi + 1] - sg, e3 = base[qi + 2] - sb;
       if (e1 * e1 + e2 * e2 + e3 * e3 > cap2) continue;
       mask[q] = 255; stack[sp++] = q;
+    }
+  }
+}
+
+/* Lift the half-grid outline back to full resolution. A full-resolution edge
+   still wins: a pixel sitting on one is left out, so a frame, a window bar or
+   a crisp corner keeps its line. */
+function photoUpsample(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, m = s.mask, lm = s.lmask, edge = PH.edge, edgeMax = PH.edgeMax;
+  const lw = PH.low.W, lh = PH.low.H;
+  m.fill(0);
+  for (let ly = 0; ly < lh; ly++) {
+    const row = ly * lw;
+    for (let lx = 0; lx < lw; lx++) {
+      if (!lm[row + lx]) continue;
+      const x0 = lx * 2, y0 = ly * 2;
+      for (let dy = 0; dy < 2; dy++) {
+        const y = y0 + dy;
+        if (y >= H) break;
+        const frow = y * W;
+        for (let dx = 0; dx < 2; dx++) {
+          const x = x0 + dx;
+          if (x >= W) break;
+          const p = frow + x;
+          if (edge[p] > edgeMax) continue;
+          m[p] = 255;
+        }
+      }
     }
   }
 }
@@ -732,6 +825,42 @@ function photoFeather(k) {
   pass(a, t);
 }
 
+/* Open then close: an open lifts the ragged pixel noise off the boundary, a
+   close fills the pinholes it leaves behind. */
+function photoMorph(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, m = s.mask, t = s.tmp;
+  const erode = () => {
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const p = row + x;
+        if (!m[p]) { t[p] = 0; continue; }
+        const ok = (x > 0 && m[p - 1]) && (x < W - 1 && m[p + 1]) && (y > 0 && m[p - W]) && (y < H - 1 && m[p + W]);
+        t[p] = ok ? 255 : 0;
+      }
+    }
+  };
+  const dilate = () => {
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const p = row + x;
+        if (m[p]) { t[p] = 255; continue; }
+        const ok = (x > 0 && m[p - 1]) || (x < W - 1 && m[p + 1]) || (y > 0 && m[p - W]) || (y < H - 1 && m[p + W]);
+        t[p] = ok ? 255 : 0;
+      }
+    }
+  };
+  for (let r = 0; r < PH.morphRuns; r++) {
+    erode(); m.set(t);
+    dilate(); m.set(t);
+    dilate(); m.set(t);
+    erode(); m.set(t);
+  }
+}
+
 /* A light despeckle before feathering: isolated pixels and pinholes along the
    boundary are what make a fill look ragged. */
 function photoDespeckle(k) {
@@ -761,9 +890,11 @@ function photoDespeckle(k) {
 function photoRebuild(k) {
   const s = PH.surf[k];
   if (!s) return;
-  s.mask.fill(0);
+  s.lmask.fill(0);
   for (let i = 0; i < s.seeds.length; i++) photoFill(k, s.seeds[i]);
-  photoDespeckle(k);
+  photoUpsample(k);
+  if (PH.morph) photoMorph(k);
+  else photoDespeckle(k);
   photoFeather(k);
 }
 
@@ -928,6 +1059,7 @@ function photoClearAll() {
     if (!s) return;
     s.seeds = [];
     s.mask.fill(0);
+    s.lmask.fill(0);
     s.alpha.fill(0);
   });
   PH.undo = [];
@@ -992,7 +1124,7 @@ function renderPhotoSurfaces() {
     S.photo.colours[k] = '';
     saveState();
     const s = PH.surf[k];
-    if (s) { s.seeds = []; s.mask.fill(0); s.alpha.fill(0); }
+    if (s) { s.seeds = []; s.mask.fill(0); s.lmask.fill(0); s.alpha.fill(0); }
     PH.undo = PH.undo.filter(u => u.k !== k);
     photoComposite();
     renderPhotoSurfaces();
@@ -1353,12 +1485,17 @@ function wire() {
 
   const pf = $('#photoPick');
   if (pf) pf.addEventListener('click', () => $('#photoFile').click());
-  const pfi = $('#photoFile');
-  if (pfi) pfi.addEventListener('change', e => {
+  const ps = $('#photoShoot');
+  if (ps) ps.addEventListener('click', () => $('#photoCam').click());
+  const onPhotoFile = e => {
     const f = e.target.files && e.target.files[0];
     if (f) photoLoad(f);
     e.target.value = '';
-  });
+  };
+  const pfi = $('#photoFile');
+  if (pfi) pfi.addEventListener('change', onPhotoFile);
+  const pci = $('#photoCam');
+  if (pci) pci.addEventListener('change', onPhotoFile);
   const pu = $('#photoUndo');
   if (pu) pu.addEventListener('click', photoUndoLast);
   const pr = $('#photoReset');

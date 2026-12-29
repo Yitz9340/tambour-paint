@@ -254,6 +254,9 @@ select.input{height:44px}
 .tol-row input[type=range]{flex:1;min-width:0;height:28px;accent-color:var(--accent)}
 .tol-val{font-variant-numeric:tabular-nums;font-size:13px;color:var(--muted);min-width:2.5ch;text-align:center}
 .photo-src .micro{margin:0}
+.photo-btns{flex-wrap:wrap}
+.photo-btns .btn{flex:1 1 auto;white-space:nowrap}
+@media (max-width:360px){.photo-btns .btn{flex:1 1 100%}}
 .file-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);pointer-events:none}
 
 /* tabbar */

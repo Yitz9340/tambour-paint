@@ -63,11 +63,15 @@
       <p class="hint" data-i18n="photoHint">צילום חדר, הקשה על משטח, והחלפת הצבע.</p>
 
       <div class="card photo-src">
-        <div class="btn-row">
+        <div class="btn-row photo-btns">
           <button id="photoPick" class="btn primary" type="button" data-i18n="photoChoose">בחירת תמונה</button>
+          <button id="photoShoot" class="btn" type="button" data-i18n="photoShoot">צלם</button>
+        </div>
+        <div class="btn-row" style="margin-top:8px">
           <button id="photoReset" class="btn" type="button" data-i18n="photoReset">איפוס אזורים</button>
         </div>
         <input id="photoFile" class="file-hidden" type="file" accept="image/*" tabindex="-1">
+        <input id="photoCam" class="file-hidden" type="file" accept="image/*" capture="environment" tabindex="-1">
         <p class="micro" style="margin-top:8px" data-i18n="photoPrivate">התמונה נשארת במכשיר.</p>
       </div>
 

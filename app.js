@@ -42,7 +42,7 @@ const T = {
     photoEraseHint: 'גררו כדי להסיר מהמשטח {k}.',
     photoReset: 'איפוס אזורים',
     photoPrivate: 'התמונה נשארת במכשיר: אין העלאה, אין שרת, ועובד גם בלי קשר.',
-    photoTol: 'סבילות צבע',
+    photoTol: 'סבילות (נקי ← → מוכתם)',
     photoStrength: 'עוצמת צבע',
     photoClean: 'ניקוי קצוות',
     photoCleanDone: 'הקצוות נוקו.',
@@ -151,7 +151,7 @@ const T = {
     photoEraseHint: 'Drag to remove from the {k} surface.',
     photoReset: 'Reset regions',
     photoPrivate: 'The photo stays on the device: no upload, no server, and it works with no signal.',
-    photoTol: 'Colour tolerance',
+    photoTol: 'Tolerance (clean ← → stained)',
     photoStrength: 'Colour strength',
     photoClean: 'Clean edges',
     photoCleanDone: 'Edges cleaned.',
@@ -745,6 +745,47 @@ function busyMask(grid) {
 /* The strong-line barrier: every pixel within two of a strong gradient. A
    window frame, a door frame, a ceiling line and the outline of a socket all
    become continuous walls the fill cannot cross. */
+/* Window panes: bright and bluer than they are red, which is what glass looks
+   like from indoors even when the sky is white. A pane big enough to be a
+   window protects its own outline with a margin, so the frame and the reveal
+   are left alone too. */
+function photoWindowMask() {
+  const W = PH.W, H = PH.H, N = W * H, base = PH.base;
+  const raw = new Uint8Array(N);
+  for (let p = 0, i = 0; p < N; p++, i += 4) {
+    const r = base[i], g = base[i + 1], b = base[i + 2];
+    const lum = (r * 77 + g * 150 + b * 29) >> 8;
+    if (b - r > 6 && b >= g && lum > 105) raw[p] = 1;
+  }
+  const out = new Uint8Array(N);
+  const seen = new Uint8Array(N), stack = new Int32Array(N);
+  const minPane = Math.max(400, Math.round(N * 0.0015));
+  const pad = Math.max(6, Math.round(Math.min(W, H) * 0.035));
+  for (let p0 = 0; p0 < N; p0++) {
+    if (!raw[p0] || seen[p0]) continue;
+    let sp = 0, size = 0, x0 = W, x1 = 0, y0 = H, y1 = 0;
+    stack[sp++] = p0; seen[p0] = 1;
+    while (sp) {
+      const p = stack[--sp];
+      size++;
+      const x = p % W, y = (p - x) / W;
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (y < y0) y0 = y; if (y > y1) y1 = y;
+      if (x > 0 && raw[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && raw[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && raw[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && raw[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (size < minPane) continue;
+    const bw = x1 - x0 + 1, bh = y1 - y0 + 1;
+    if (bw * bh > N * 0.45) continue;
+    const ax0 = Math.max(0, x0 - pad), ax1 = Math.min(W - 1, x1 + pad);
+    const ay0 = Math.max(0, y0 - pad), ay1 = Math.min(H - 1, y1 + pad);
+    for (let y = ay0; y <= ay1; y++) for (let x = ax0; x <= ax1; x++) out[y * W + x] = 1;
+  }
+  return out;
+}
+
 function barrierMask(grid) {
   const N = grid.W * grid.H, edge = grid.edge, strong = 44;
   const raw = new Uint8Array(N);
@@ -753,6 +794,7 @@ function barrierMask(grid) {
 }
 
 function photoHalfGrid() {
+  const src = PH.norm || PH.base;
   const W = PH.W, H = PH.H, lw = Math.max(1, Math.round(W / 2)), lh = Math.max(1, Math.round(H / 2));
   const base = new Uint8ClampedArray(lw * lh * 4);
   for (let y = 0; y < lh; y++) {
@@ -763,7 +805,7 @@ function photoHalfGrid() {
         for (let dx = 0; dx < 2; dx++) {
           const sx = Math.min(W - 1, x * 2 + dx);
           const i = (sy * W + sx) * 4;
-          r += PH.base[i]; g += PH.base[i + 1]; b += PH.base[i + 2]; n++;
+          r += src[i]; g += src[i + 1]; b += src[i + 2]; n++;
         }
       }
       const j = (y * lw + x) * 4;
@@ -772,7 +814,7 @@ function photoHalfGrid() {
   }
   const grid = { W: lw, H: lh, base: base };
   gridMaps(grid);
-  const fe = PH.grid.edge, W0 = PH.W, H0 = PH.H;
+  const fe = PH.ngrid.edge, W0 = PH.W, H0 = PH.H;
   for (let y = 0; y < lh; y++) {
     for (let x = 0; x < lw; x++) {
       let mx = 0;
@@ -799,6 +841,42 @@ function photoAllocate() {
   PH.out = new ImageData(PH.W, PH.H);
   PH.grid = { W: PH.W, H: PH.H, base: PH.base };
   gridMaps(PH.grid);
+  /* Lighting normalisation. A wall that runs from lit to shaded is one wall, so
+     the similarity tests run on the photo divided by a heavily blurred copy of
+     its own brightness: the slope across a wall flattens while real edges stay.
+     The recolour still uses the original pixels, so the picture keeps its real
+     light and shade. */
+  {
+    /* Two passes, because one box blur leaves a visible halo at the edge of a
+       big shadow and the wall would stop there again. The radius has to be wide
+       enough to flatten a sunlit patch that runs across half the photo, which is
+       what made the tint stop in a curve halfway down the wall. */
+    const R1 = Math.max(8, Math.round(Math.min(PH.W, PH.H) * 0.10));
+    const R2 = Math.max(24, Math.round(Math.min(PH.W, PH.H) * 0.32));
+    let blur = boxBlur8(PH.grid.lum, PH.W, PH.H, R1);
+    blur = boxBlur8(blur, PH.W, PH.H, R2);
+    let sum = 0;
+    for (let p = 0; p < N; p++) sum += blur[p];
+    const mean = sum / N;
+    const norm = new Uint8ClampedArray(N * 4);
+    const hardEdge = PH.grid.edge;
+    for (let p = 0, i = 0; p < N; p++, i += 4) {
+      let f = mean / Math.max(8, blur[p]);
+      if (f > 2.2) f = 2.2; else if (f < 0.50) f = 0.50;
+      /* Dividing right next to a window or a ceiling line would ring that line
+         with a halo, because the blur on one side of it is not the blur on the
+         other. At a hard edge the original pixels are kept as they are. */
+      const hw = hardEdge[p] > 24 ? Math.min(1, (hardEdge[p] - 24) / 24) : 0;
+      if (hw) f = f * (1 - hw) + hw;
+      norm[i] = PH.base[i] * f;
+      norm[i + 1] = PH.base[i + 1] * f;
+      norm[i + 2] = PH.base[i + 2] * f;
+      norm[i + 3] = 255;
+    }
+    PH.norm = norm;
+    PH.ngrid = { W: PH.W, H: PH.H, base: norm };
+    gridMaps(PH.ngrid);
+  }
   /* A gently smoothed copy of the wall's lightness, in the same measure the
      tint is built in. The tint takes its depth from this rather than the raw
      pixel, so a stain or a scuff reads as shading instead of a blotch of a
@@ -809,11 +887,26 @@ function photoAllocate() {
     lh[p] = (Math.max(r, g, b) + Math.min(r, g, b)) >> 1;
   }
   PH.lumS = boxBlur8(lh, PH.W, PH.H, 8);
-  PH.barrier = barrierMask(PH.grid);
-  PH.busy = busyMask(PH.grid);
-  PH.protect = dilateMask(PH.busy, PH.W, PH.H, 3);
+  PH.barrier = barrierMask(PH.ngrid);
+  PH.busy = busyMask(PH.ngrid);
+  PH.protect = dilateMask(PH.busy, PH.W, PH.H, 4);
   PH.low = photoHalfGrid();
   PH.low.barrier = barrierMask(PH.low);
+  /* A window is the one object the tint must never touch: the glass reads as a
+     colour change but the white frame around it does not, and a sunlit frame
+     matches a sunlit wall. So the panes are found first, and the whole window
+     with its frame is protected. */
+  PH.window = photoWindowMask();
+  for (let p = 0; p < N; p++) if (PH.window[p]) PH.barrier[p] = 1;
+  {
+    const lw = PH.low.W, lh = PH.low.H;
+    for (let y = 0; y < lh; y++) {
+      for (let x = 0; x < lw; x++) {
+        const sy = Math.min(PH.H - 1, y * 2), sx = Math.min(PH.W - 1, x * 2);
+        if (PH.window[sy * PH.W + sx] || PH.window[Math.min(PH.H - 1, sy + 1) * PH.W + Math.min(PH.W - 1, sx + 1)]) PH.low.barrier[y * lw + x] = 1;
+      }
+    }
+  }
   PH.surf = {};
   const lN = PH.low.W * PH.low.H;
   SURFACES.forEach(k => {
@@ -860,9 +953,11 @@ function photoFillLow(k, seed) {
   const sy = Math.min(H - 1, Math.max(0, Math.floor(seed.y / 2)));
   const start = sy * W + sx;
   if (mask[start]) return;
-  const tol = PH.tol, cap = tol * 1.9, cap2 = cap * cap;
+  /* The seed bound is looser than the neighbour bound: the wall drifts in tone
+     across a room, but each step is small. */
+  const tol = PH.tol, cap = tol * 2.6, cap2 = cap * cap;
   const step = Math.max(12, Math.min(30, Math.round(tol * 0.5))), step2 = step * step;
-  const lumCap = PH.tol * 1.9, edgeMax = 16;
+  const lumCap = PH.tol * 1.9, edgeMax = 44;
   /* A darker band above the skirting is still wall, so the fill may cross a soft
      tone change. The skirting itself is the stop: for every column, the
      strongest horizontal edge below the seed is where the fill may not pass. */
@@ -895,10 +990,38 @@ function photoFillLow(k, seed) {
     const sum = rowSum(y);
     if (sum > ceilSum) { ceilSum = sum; ceilRow = y; }
   }
-  const stopTop = (ceilSum > 0 && ceilRow > 1) ? ceilRow : 0;
+  /* A wall with no ceiling in frame has no line up there; the strongest row is
+     then just texture, and stopping on it left a bare strip across the top. */
+  const stopTop = (ceilSum > 6000 && ceilRow > 1) ? ceilRow : 0;
   if (stopTop) s.ceilRow = Math.max(2, stopTop * 2);
+  /* Two walls meeting at a corner are two surfaces. The crease is a soft step,
+     not a hard edge, so the edge test never stops there; a column that changes
+     tone down most of the wall's height is a crease, and the fill may not cross
+     it. One tap then paints the wall it landed on, not both. */
+  s.stopCol = 0;
+  {
+    const y0 = stopTop + 2, y1 = stopBottom - 2;
+    const rows = Math.max(1, y1 - y0);
+    let bestX = 0, bestFrac = 0;
+    for (let x = Math.floor(W * 0.2); x < Math.floor(W * 0.8); x++) {
+      let hits = 0;
+      for (let y = y0; y < y1; y++) {
+        const a = lum[y * W + x], b = lum[y * W + x + 1];
+        if (Math.abs(b - a) > 5) hits++;
+      }
+      const frac = hits / rows;
+      if (frac > bestFrac) { bestFrac = frac; bestX = x; }
+    }
+    if (bestFrac > 0.45) s.stopCol = bestX + 1;
+  }
   const si = start * 4;
   const sr = base[si], sg = base[si + 1], sb = base[si + 2], lumSeed = lum[start];
+  /* Slow walking: each step is small, so a long chain of them can cross a real
+     boundary. The drift is the total colour distance travelled from the seed,
+     and it is capped, so a gradient is crossed but a different surface is not. */
+  const drift = new Uint16Array(W * H);
+  const driftMax = 24;
+  const seedLeft = !s.stopCol || start % W < s.stopCol;
   let sp = 0;
   mask[start] = 255; stack[sp++] = start;
   while (sp) {
@@ -914,17 +1037,35 @@ function photoFillLow(k, seed) {
       if (mask[q]) continue;
       const qx = q % W, qy = (q - qx) / W;
       if (qy >= stopBottom || qy <= stopTop) continue;
+      if (s.stopCol && seedLeft !== (qx < s.stopCol)) continue;
       const qi = q * 4;
-      const d1 = base[qi] - r, d2 = base[qi + 1] - g, d3 = base[qi + 2] - b;
-      if (d1 * d1 + d2 * d2 + d3 * d3 > step2) continue;
-      /* Right under the ceiling the wall is grubby and shaded, and the mould
-         along the line reads as texture. That last stretch is wall too, so the
-         tests loosen as the fill approaches the ceiling line. */
+      const qr = base[qi], qg = base[qi + 1], qb = base[qi + 2];
+      const qs = qr + qg + qb + 1, ps = r + g + b + 1;
+      const d1 = qr - r, d2 = qg - g, d3 = qb - b;
+      /* Colour distance between the two pixels, on the 0-255 chroma scale, so a
+         change in brightness alone counts for nothing. */
+      const acr = 255 * qr / qs - 255 * r / ps, acg = 255 * qg / qs - 255 * g / ps;
+      const chromaStep = Math.sqrt(acr * acr + acg * acg);
+      if (d1 * d1 + d2 * d2 + d3 * d3 > step2) {
+        /* A patch of sunlight on the same wall is a big jump in brightness with
+           no change in colour at all. That step is not an edge of anything, so a
+           pure light step is allowed through; a change in colour is not. */
+        if (chromaStep * chromaStep > 16) continue;
+        const lr = qs / ps;
+        if (lr > 1.95 || lr < 0.51) continue;
+      }
       if (edge[q] > edgeMax || low.barrier[q]) continue;
       const dl = lum[q] - lumSeed;
       if (dl > lumCap || dl < -lumCap) continue;
-      const e1 = base[qi] - sr, e2 = base[qi + 1] - sg, e3 = base[qi + 2] - sb;
-      if (e1 * e1 + e2 * e2 + e3 * e3 > cap2) continue;
+      const e1 = qr - sr, e2 = qg - sg, e3 = qb - sb;
+      if (e1 * e1 + e2 * e2 + e3 * e3 > cap2) {
+        const sk = sr + sg + sb + 1;
+        const bcr = 255 * qr / qs - 255 * sr / sk, bcg = 255 * qg / qs - 255 * sg / sk;
+        if (bcr * bcr + bcg * bcg > 36) continue;
+      }
+      const dr = drift[p] + chromaStep;
+      if (dr > driftMax) continue;
+      drift[q] = dr;
       mask[q] = 255; stack[sp++] = q;
     }
   }
@@ -935,7 +1076,7 @@ function photoFillLow(k, seed) {
 function photoUpsample(k) {
   const s = PH.surf[k];
   if (!s) return;
-  const W = PH.W, H = PH.H, m = s.mask, lm = s.lmask, edge = PH.edge || PH.grid.edge, edgeMax = 16;
+  const W = PH.W, H = PH.H, m = s.mask, lm = s.lmask, edge = PH.ngrid.edge, edgeMax = 16;
   const lw = PH.low.W, lh = PH.low.H;
   m.fill(0);
   for (let ly = 0; ly < lh; ly++) {
@@ -989,6 +1130,10 @@ function photoLargest(k) {
     if (size > bestSize) { bestSize = size; bestId = label; }
   }
   if (bestId < 0) return;
+  /* Several taps on the same wall can grow two regions that only meet later, and
+     one tap near a crease can leave a sliver. Keep every region that is a real
+     piece of wall, drop only specks. */
+  const keepMin = Math.max(600, Math.round(bestSize * 0.06));
   // second pass: clear every pixel not in the winning component
   seen.fill(0);
   let sp = 0;
@@ -1013,7 +1158,7 @@ function photoLargest(k) {
       if (p >= W && m[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
       if (p < N - W && m[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
     }
-    if (members.length === bestSize) { for (let i = 0; i < members.length; i++) keep[members[i]] = 1; }
+    if (members.length >= keepMin) { for (let i = 0; i < members.length; i++) keep[members[i]] = 1; }
   }
   for (let p = 0; p < N; p++) if (m[p] && !keep[p]) m[p] = 0;
 }
@@ -1025,7 +1170,7 @@ function photoLargest(k) {
 function photoHoles(k) {
   const s = PH.surf[k];
   if (!s) return;
-  const W = PH.W, H = PH.H, N = W * H, m = s.mask, edge = PH.grid.edge, bar = PH.barrier;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, edge = PH.ngrid.edge, bar = PH.barrier;
   const outside = s.tmp2;
   outside.fill(0);
   const stack = PH.stack;
@@ -1154,7 +1299,7 @@ function photoFillSpecks(k) {
     for (let i = 0; i < members.length; i++) {
       const q = members[i], qi = q * 4;
       if (PH.protect[q]) guarded = true;
-      if (PH.grid.edge[q] > 42) hard++;
+      if (PH.ngrid.edge[q] > 42) hard++;
       mr += base[qi]; mg += base[qi + 1]; mb += base[qi + 2];
     }
     const n = members.length;
@@ -1253,7 +1398,7 @@ function photoFillGaps(k) {
 function photoEdgeTrim(k) {
   const s = PH.surf[k];
   if (!s) return;
-  const W = PH.W, H = PH.H, N = W * H, m = s.mask, edge = PH.grid.edge, mark = s.tmp2;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, edge = PH.ngrid.edge, mark = s.tmp2;
   mark.fill(0);
   const strong = 44;
   for (let p = 0; p < N; p++) if (m[p] && edge[p] > strong) mark[p] = 1;
@@ -1298,6 +1443,39 @@ function photoStrokeApply(k, stroke) {
   }
 }
 
+/* Where a sunlit patch meets the shaded wall the fill legitimately stops for a
+   pixel, which left a grey seam across the wall. A pixel that is wall on three
+   sides and sits between its neighbours in brightness is a blend pixel, not an
+   object, so it joins. */
+function photoSealSeams(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, base = PH.base;
+  const add = new Uint8Array(N);
+  const lumAt = p => (base[p * 4] * 77 + base[p * 4 + 1] * 150 + base[p * 4 + 2] * 29) >> 8;
+  for (let y = 1; y < H - 1; y++) {
+    const row = y * W;
+    for (let x = 1; x < W - 1; x++) {
+      const p = row + x;
+      if (m[p] || PH.window[p]) continue;
+      let n = 0, mn = 255, mx = 0;
+      const check = q => {
+        if (!m[q]) return;
+        n++;
+        const l = lumAt(q);
+        if (l < mn) mn = l;
+        if (l > mx) mx = l;
+      };
+      check(p - 1); check(p + 1); check(p - W); check(p + W);
+      if (n < 3) continue;
+      const l = lumAt(p);
+      if (l < mn - 3 || l > mx + 3) continue;
+      add[p] = 1;
+    }
+  }
+  for (let p = 0; p < N; p++) if (add[p]) { m[p] = 255; s.gapMark[p] = 1; }
+}
+
 function photoPolyFill(k, poly) {
   const s = PH.surf[k];
   if (!s || !poly || poly.length < 3) return;
@@ -1323,7 +1501,14 @@ function photoPolyFill(k, poly) {
     for (let i = 0; i + 1 < xs.length; i += 2) {
       const x0 = Math.max(0, Math.round(xs[i])), x1 = Math.min(W - 1, Math.round(xs[i + 1]));
       const row = y * W;
-      for (let x = x0; x <= x1; x++) m[row + x] = 255;
+      /* A shape drawn around a window must not paint the window: the outline is
+         the fastest route when the fill struggles, so it skips what the edge
+         detector already called an object. */
+      for (let x = x0; x <= x1; x++) {
+        const p = row + x;
+        if (PH.busy[p] || PH.window[p] || PH.protect[p] || PH.barrier[p]) continue;
+        m[p] = 255;
+      }
     }
   }
 }
@@ -1338,7 +1523,7 @@ function photoPolyFill(k, poly) {
 function photoColumnExtend(k) {
   const s = PH.surf[k];
   if (!s) return;
-  const W = PH.W, H = PH.H, m = s.mask, busy = PH.busy, edge = PH.grid.edge;
+  const W = PH.W, H = PH.H, m = s.mask, busy = PH.busy, edge = PH.ngrid.edge;
   const maxUp = Math.round(H * 0.18), maxDown = Math.round(H * 0.14);
   const lum = PH.grid.lum;
   if (s.ceilRow && s.ceilRow > 1) {
@@ -1556,6 +1741,7 @@ function photoRebuild(k) {
     photoHoles(k);
     photoFillSpecks(k);
     photoFillGaps(k);
+    photoSealSeams(k);
     photoGrow(k, 2);
     s.autoMask.set(s.mask);
   }

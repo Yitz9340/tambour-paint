@@ -10,6 +10,10 @@ Tambour, and it carries no Tambour logo.
 - Colour detail: large swatch, code, English name, hex, Hebrew name where Tambour publishes one.
 - Two colours side by side.
 - A flat room diagram with five assignable surfaces: walls, door wall, door, ceiling, trim.
+- A photo view: choose or shoot a photo of a room, then tap or drag on a surface and the app
+  fills that area and swaps in the Tambour colour, keeping the photo's light and shade. Separate
+  areas for walls, door wall, door, ceiling and trim, a colour tolerance, and undo per gesture.
+  The photo stays on the device: no upload, no server, and it works with no signal.
 - Saved palettes, stored on the device.
 - A paint calculator: wall, ceiling, door and trim areas, coats, litres of topcoat and primer,
   and how many cans at the sizes the shop sells.
@@ -31,4 +35,5 @@ It is a static site. Serve the folder over HTTP, for example `python3 -m http.se
 `index.html`. The service worker caches everything on the first load, so it then works with no
 network. On Android, use "Add to home screen".
 
-No accounts, no analytics, no tracking, no external requests.
+No accounts, no analytics, no tracking, no external requests. The photo view runs entirely in
+the browser on a canvas; nothing is uploaded.

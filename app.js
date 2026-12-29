@@ -794,6 +794,8 @@ function photoAllocate() {
   PH.idx = new Uint8Array(N);
   PH.ac = new Uint8Array(N);
   PH.stack = new Int32Array(N);
+  PH.gapA = new Int32Array(N); PH.gapB = new Int32Array(N);
+  PH.gapC = new Int32Array(N); PH.gapD = new Int32Array(N);
   PH.out = new ImageData(PH.W, PH.H);
   PH.grid = { W: PH.W, H: PH.H, base: PH.base };
   gridMaps(PH.grid);
@@ -819,7 +821,7 @@ function photoAllocate() {
       seeds: [], strokes: [], polys: [], skirtRow: 0, ceilRow: 0,
       lmask: new Uint8Array(lN), lstack: new Int32Array(lN),
       mask: new Uint8Array(N), autoMask: new Uint8Array(N), alpha: new Uint8Array(N),
-      tmp: new Uint8Array(N), tmp2: new Uint8Array(N),
+      tmp: new Uint8Array(N), tmp2: new Uint8Array(N), gapMark: new Uint8Array(N),
       opacity: (S.photo.opacity && S.photo.opacity[k] != null) ? S.photo.opacity[k] : 100
     };
   });
@@ -1074,7 +1076,7 @@ function photoHoles(k) {
     if (inner < 4) continue;
     if (rimB > 0.5 * (rimM + rimB)) continue;    // ringed by strong lines: an object
     if (hard / inner > 0.03) continue;
-    for (let i = 0; i < members.length; i++) m[members[i]] = 255;
+    for (let i = 0; i < members.length; i++) { m[members[i]] = 255; s.gapMark[members[i]] = 1; }
   }
 }
 
@@ -1116,7 +1118,7 @@ function photoCarveBusy(k) {
 function photoFillSpecks(k) {
   const s = PH.surf[k];
   if (!s) return;
-  const W = PH.W, H = PH.H, N = W * H, m = s.mask;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, base = PH.base;
   const outside = s.tmp2, stack = PH.stack;
   outside.fill(0);
   let sp = 0;
@@ -1148,18 +1150,101 @@ function photoFillSpecks(k) {
       if (p >= W && !m[p - W] && !outside[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
       if (p < N - W && !m[p + W] && !outside[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
     }
-    let guarded = false, hard = 0;
+    let guarded = false, hard = 0, mr = 0, mg = 0, mb = 0;
     for (let i = 0; i < members.length; i++) {
-      const q = members[i];
+      const q = members[i], qi = q * 4;
       if (PH.protect[q]) guarded = true;
       if (PH.grid.edge[q] > 42) hard++;
+      mr += base[qi]; mg += base[qi + 1]; mb += base[qi + 2];
     }
-    /* A mark on the plaster is filled whatever the busy map says; a socket or a
-       switch has a hard outline and stays out. */
-    const soft = hard / members.length < 0.12;
-    if ((!guarded || soft) && members.length <= maxArea) {
-      for (let i = 0; i < members.length; i++) m[members[i]] = 255;
+    const n = members.length;
+    mr /= n; mg /= n; mb /= n;
+    /* The tone just outside the hole, taken from the wall itself. A patch of
+       missing plaster is close to it; a socket, a cable or a window is not. */
+    let rr = 0, rg = 0, rb = 0, rn = 0;
+    for (let i = 0; i < n; i++) {
+      const q = members[i], x = q % W, y = (q - x) / W;
+      for (let dy = -4; dy <= 4; dy++) {
+        const yy = y + dy;
+        if (yy < 0 || yy >= H) continue;
+        for (let dx = -4; dx <= 4; dx++) {
+          const xx = x + dx;
+          if (xx < 0 || xx >= W) continue;
+          const t = yy * W + xx;
+          if (!m[t]) continue;
+          const ti = t * 4;
+          rr += base[ti]; rg += base[ti + 1]; rb += base[ti + 2]; rn++;
+        }
+      }
     }
+    let tone = 0;
+    if (rn) { rr /= rn; rg /= rn; rb /= rn; tone = Math.abs(mr - rr) + Math.abs(mg - rg) + Math.abs(mb - rb); }
+    /* A mark close in tone to the wall is plaster and gets painted over, hard
+       outline or not; anything holding its own tone stays out. */
+    const soft = tone < 30 || (!guarded && tone < 60);
+    if (soft && members.length <= maxArea) {
+      for (let i = 0; i < members.length; i++) { m[members[i]] = 255; s.gapMark[members[i]] = 1; }
+    }
+  }
+}
+
+/* A hole in the paint, or a patch of missing plaster, sits inside the wall with
+   wall within a short reach on every side. A socket, a cable or a window is
+   longer than that reach, or simply too big to be a gap in the paint. So a patch
+   is closed when every pixel of it is near the wall in all four directions and
+   the patch is small; anything else is an object and stays out. */
+function photoFillGaps(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask;
+  const R = Math.min(48, Math.max(10, Math.round(Math.min(W, H) * 0.05)));
+  const maxPatch = Math.round(N * 0.0028);
+  const lf = PH.gapA, rt = PH.gapB, up = PH.gapC, dn = PH.gapD;
+  const far = 1 << 28;
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    let d = far;
+    for (let x = 0; x < W; x++) { const p = row + x; if (m[p]) d = 0; else if (d < far) d++; lf[p] = d; }
+    d = far;
+    for (let x = W - 1; x >= 0; x--) { const p = row + x; if (m[p]) d = 0; else if (d < far) d++; rt[p] = d; }
+  }
+  for (let x = 0; x < W; x++) {
+    let d = far;
+    for (let y = 0; y < H; y++) { const p = y * W + x; if (m[p]) d = 0; else if (d < far) d++; up[p] = d; }
+    d = far;
+    for (let y = H - 1; y >= 0; y--) { const p = y * W + x; if (m[p]) d = 0; else if (d < far) d++; dn[p] = d; }
+  }
+  const seen = s.tmp2, stack = PH.stack, mark = s.gapMark;
+  seen.fill(0);
+  PH.gapStats = { R: R, max: maxPatch, tried: 0, filled: 0, skip: {} };
+  for (let p0 = 0; p0 < N; p0++) {
+    if (m[p0] || seen[p0]) continue;
+    let sp = 0;
+    const members = [];
+    stack[sp++] = p0; seen[p0] = 1;
+    let x0 = W, x1 = -1, y0 = H, y1 = -1, over = false;
+    while (sp) {
+      const p = stack[--sp];
+      members.push(p);
+      if (members.length > maxPatch) { over = true; break; }
+      const x = p % W, yy = (p - x) / W;
+      if (x < x0) x0 = x; if (x > x1) x1 = x;
+      if (yy < y0) y0 = yy; if (yy > y1) y1 = yy;
+      if (x > 0 && !m[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && !m[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && !m[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && !m[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (over || members.length < 8) continue;
+    PH.gapStats.tried++;
+    /* A gap is small in both directions; an object is not. */
+    if (x1 - x0 + 1 > 2 * R || y1 - y0 + 1 > 2 * R) { PH.gapStats.skip.big = (PH.gapStats.skip.big||0)+1; continue; }
+    if (x0 < 2 || y0 < 2 || x1 > W - 3 || y1 > H - 3) continue;
+    /* and the wall really does surround it. */
+    const cx = (x0 + x1) >> 1, cy = (y0 + y1) >> 1, cp = cy * W + cx;
+    if (lf[cp] > R || rt[cp] > R || up[cp] > R || dn[cp] > R) { PH.gapStats.skip.far = (PH.gapStats.skip.far||0)+1; continue; }
+    PH.gapStats.filled++;
+    for (let i = 0; i < members.length; i++) { m[members[i]] = 255; mark[members[i]] = 1; }
   }
 }
 
@@ -1287,6 +1372,19 @@ function photoColumnExtend(k) {
       win.sort((a, b) => a - b);
       colLine[x] = win[win.length >> 1];
     }
+    /* A second, wider smoothing turns the line into the straight join a ceiling
+       makes, so the wall meets the ceiling without following the grime. */
+    const smooth = new Int16Array(W);
+    for (let x = 0; x < W; x++) {
+      let sum = 0, n2 = 0;
+      for (let k = -14; k <= 14; k++) {
+        const xx = x + k;
+        if (xx < 0 || xx >= W || !colLine[xx]) continue;
+        sum += colLine[xx]; n2++;
+      }
+      smooth[x] = n2 ? Math.round(sum / n2) : 0;
+    }
+    for (let x = 0; x < W; x++) if (smooth[x]) colLine[x] = smooth[x];
     for (let x = 0; x < W; x++) {
       const cy = colLine[x];
       if (cy < 2) continue;
@@ -1322,7 +1420,8 @@ function photoClean(k) {
   const W = PH.W, H = PH.H, N = W * H, m = s.mask, t = s.tmp, auto = s.autoMask;
   const busy = PH.busy;
   // 1. keep off the protected objects
-  for (let p = 0; p < N; p++) if (m[p] && busy[p] && auto[p]) m[p] = 0;
+  const gapMark = s.gapMark;
+  for (let p = 0; p < N; p++) if (m[p] && busy[p] && auto[p] && !gapMark[p]) m[p] = 0;
   // 2. nothing below the skirting line
   if (s.skirtRow && s.skirtRow < H) {
     for (let y = s.skirtRow; y < H; y++) {
@@ -1446,6 +1545,7 @@ function photoRebuild(k) {
   const s = PH.surf[k];
   if (!s) return;
   s.mask.fill(0);
+  s.gapMark.fill(0);
   if (s.seeds.length) {
     s.lmask.fill(0);
     for (let i = 0; i < s.seeds.length; i++) photoFillLow(k, s.seeds[i]);
@@ -1455,6 +1555,7 @@ function photoRebuild(k) {
     photoLargest(k);
     photoHoles(k);
     photoFillSpecks(k);
+    photoFillGaps(k);
     photoGrow(k, 2);
     s.autoMask.set(s.mask);
   }

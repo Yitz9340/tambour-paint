@@ -80,13 +80,33 @@
       </div>
 
       <div class="card" id="photoTools" hidden>
-        <div class="tol-row">
+        <div class="seg" id="photoModes" role="group">
+          <button class="mode" type="button" data-mode="auto" data-i18n="photoModeAuto">מילוי</button>
+          <button class="mode" type="button" data-mode="brush" data-i18n="photoModeBrush">מברשת</button>
+          <button class="mode" type="button" data-mode="erase" data-i18n="photoModeErase">מחק</button>
+          <button class="mode" type="button" data-mode="poly" data-i18n="photoModePoly">צורה</button>
+        </div>
+        <div class="tol-row" style="margin-top:10px">
           <span class="micro" data-i18n="photoTol">סבילות צבע</span>
-          <input id="photoTol" type="range" min="4" max="80" step="1" value="26">
-          <span class="tol-val" id="photoTolVal">26</span>
+          <input id="photoTol" type="range" min="10" max="90" step="1" value="45">
+          <span class="tol-val" id="photoTolVal">45</span>
+        </div>
+        <div class="tol-row" style="margin-top:6px">
+          <span class="micro" data-i18n="photoOpacity">אטימות</span>
+          <input id="photoOpacity" type="range" min="0" max="100" step="5" value="100">
+          <span class="tol-val" id="photoOpacityVal">100%</span>
+        </div>
+        <div class="tol-row" id="photoBrushRow" style="margin-top:6px" hidden>
+          <span class="micro" data-i18n="photoBrush">גודל מברשת</span>
+          <input id="photoBrush" type="range" min="6" max="140" step="2" value="26">
+          <span class="tol-val" id="photoBrushVal">26</span>
+        </div>
+        <div class="btn-row" id="photoPolyRow" style="margin-top:10px" hidden>
+          <button id="photoPolyDone" class="btn primary" type="button" data-i18n="photoPolyDone">סגירת צורה</button>
+          <button id="photoPolyCancel" class="btn" type="button" data-i18n="photoPolyCancel">ביטול צורה</button>
         </div>
         <div class="btn-row" style="margin-top:10px">
-          <button id="photoUndo" class="btn" type="button" data-i18n="photoUndo">ביטול הקשה</button>
+          <button id="photoUndo" class="btn" type="button" data-i18n="photoUndo">ביטול</button>
         </div>
         <p class="micro" style="margin-top:8px" data-i18n="photoNote"></p>
       </div>

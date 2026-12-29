@@ -25,19 +25,31 @@ const T = {
     chooseColour: 'בחירת צבע', pick: 'בחירה', clear: 'ניקוי',
     roomHint: 'תרשים חדר שטוח. הקישו על משטח או על שורה כדי לשייך צבע. זהו תרשים, לא הדמיה.',
     navPhoto: 'תמונה',
-    photoHint: 'צלמו חדר או בחרו תמונה, הקישו על משטח, והחליפו את הצבע. הגוון והרוויה מוחלפים והצל נשאר. תצוגה מקדימה בלבד, לא התחייבות להתאמת צבע.',
+    photoHint: 'צלמו חדר או בחרו תמונה, בחרו צבע למשטח, והקישו או גררו על הקיר. הגוון והרוויה מוחלפים והצל נשאר. תצוגה מקדימה בלבד, לא התחייבות להתאמת צבע.',
     photoChoose: 'בחירת תמונה',
     photoShoot: 'צלם',
+    photoModeAuto: 'מילוי',
+    photoModeBrush: 'מברשת',
+    photoModeErase: 'מחק',
+    photoModePoly: 'צורה',
+    photoBrush: 'גודל מברשת',
+    photoOpacity: 'אטימות',
+    photoPolyDone: 'סגירת צורה',
+    photoPolyCancel: 'ביטול צורה',
+    photoPolyNeed: 'צריך שלוש נקודות לפחות.',
+    photoPolyHint: 'הקישו נקודות סביב המשטח, ואז סגרו את הצורה.',
+    photoBrushHint: 'גררו על התמונה כדי להוסיף למשטח {k}.',
+    photoEraseHint: 'גררו כדי להסיר מהמשטח {k}.',
     photoReset: 'איפוס אזורים',
     photoPrivate: 'התמונה נשארת במכשיר: אין העלאה, אין שרת, ועובד גם בלי קשר.',
     photoTol: 'סבילות צבע',
-    photoUndo: 'ביטול הקשה',
+    photoUndo: 'ביטול',
     photoRegions: 'אזורים: {n}',
     photoActive: 'משטח פעיל: {k}. הקישו על התמונה כדי להוסיף אזור.',
     photoNeedColour: 'למשטח {k} עדיין אין צבע. בחרו צבע, ואז הקישו על התמונה.',
     photoNoPhoto: 'בחרו תמונה כדי להתחיל.',
     photoLoadErr: 'לא הצלחתי לקרוא את התמונה. נסו תמונה אחרת.',
-    photoNote: 'המילוי נעצר היכן שהצבע משתנה. הוא עלול לגלוש על קו צל, על וילון או על רהיט סמוך: בטלו את ההקשה, הקישו נקודה אחרת, או הנמיכו את הסבילות.',
+    photoNote: 'מילוי: הקשה אחת ממלאת את המשטח וסוגרת כתמים וחורים, אך משאירה בחוץ שקע, מתג וחלון. מברשת ומחק מתקנים מה שהמילוי פספס. צורה היא המפלט כשהמילוי לא מצליח.',
     photoScaled: 'התמונה הוקטנה ל-{w}×{h} לצורך מהירות.',
     paletteNamePh: 'שם הפלטה', savePalette: 'שמירת פלטה',
     saved: 'הפלטה נשמרה.', savedEmpty: 'הפלטה נשמרה, אך אין בה צבעים עדיין.',
@@ -119,19 +131,31 @@ const T = {
     chooseColour: 'Choose a colour', pick: 'Pick', clear: 'Clear',
     roomHint: 'A flat room diagram. Tap a surface or a row to assign a colour. This is a diagram, not a simulation.',
     navPhoto: 'Photo',
-    photoHint: 'Photograph a room or pick a photo, tap a surface, and swap the colour. Hue and saturation are replaced and the shading stays. A preview, not a promise that the paint will match.',
+    photoHint: 'Photograph a room or pick a photo, choose a colour for a surface, then tap or drag on the wall. Hue and saturation are replaced and the shading stays. A preview, not a promise that the paint will match.',
     photoChoose: 'Choose a photo',
     photoShoot: 'Take a photo',
+    photoModeAuto: 'Fill',
+    photoModeBrush: 'Brush',
+    photoModeErase: 'Eraser',
+    photoModePoly: 'Outline',
+    photoBrush: 'Brush size',
+    photoOpacity: 'Opacity',
+    photoPolyDone: 'Close shape',
+    photoPolyCancel: 'Clear shape',
+    photoPolyNeed: 'Place at least three points.',
+    photoPolyHint: 'Tap points around the surface, then close the shape.',
+    photoBrushHint: 'Drag on the photo to add to the {k} surface.',
+    photoEraseHint: 'Drag to remove from the {k} surface.',
     photoReset: 'Reset regions',
     photoPrivate: 'The photo stays on the device: no upload, no server, and it works with no signal.',
     photoTol: 'Colour tolerance',
-    photoUndo: 'Undo tap',
+    photoUndo: 'Undo',
     photoRegions: 'Regions: {n}',
     photoActive: 'Active surface: {k}. Tap the photo to add a region.',
     photoNeedColour: 'The {k} surface has no colour yet. Pick a colour, then tap the photo.',
     photoNoPhoto: 'Choose a photo to start.',
     photoLoadErr: 'I could not read that photo. Try another one.',
-    photoNote: 'The fill stops where the colour changes. It can bleed across a shadow line, a curtain or nearby furniture: undo the tap, tap a different spot, or lower the tolerance.',
+    photoNote: 'Fill: one tap fills the surface and closes stains and holes, but leaves a socket, a switch and a window out. Brush and eraser fix what the fill missed. Outline is the escape hatch when the fill will not work.',
     photoScaled: 'The photo was scaled to {w}×{h} for speed.',
     paletteNamePh: 'Palette name', savePalette: 'Save palette',
     saved: 'Palette saved.', savedEmpty: 'Palette saved, but it has no colours yet.',
@@ -216,7 +240,7 @@ let S = {
   view: 'colours',
   compare: { a: '', b: '' },
   room: { walls: '', doorWall: '', door: '', ceiling: '', trim: '' },
-  photo: { active: 'walls', colours: { walls: '', doorWall: '', door: '', ceiling: '', trim: '' } },
+  photo: { active: 'walls', colours: { walls: '', doorWall: '', door: '', ceiling: '', trim: '' }, opacity: {} },
   calc: Object.assign({}, DEFAULT_CALC)
 };
 let palettes = [];
@@ -250,6 +274,7 @@ function loadState() {
       if (o.photo && typeof o.photo === 'object') {
         if (SURFACES.indexOf(o.photo.active) >= 0) S.photo.active = o.photo.active;
         if (o.photo.colours && typeof o.photo.colours === 'object') SURFACES.forEach(k => { S.photo.colours[k] = o.photo.colours[k] || ''; });
+        if (o.photo.opacity && typeof o.photo.opacity === 'object') SURFACES.forEach(k => { const v = o.photo.opacity[k]; if (typeof v === 'number') S.photo.opacity[k] = v; });
       }
       if (o.calc && typeof o.calc === 'object') S.calc = Object.assign({}, DEFAULT_CALC, o.calc);
     }
@@ -582,11 +607,12 @@ function pickSurface(key) {
 }
 
 /* ---------------- photo recolour ---------------- */
-const PHOTO_MAX = 900;                 // working resolution, longest side
+const PHOTO_MAX = 1100;                 // working resolution, longest side
 const PH = {
   W: 0, H: 0, ready: false,
   base: null, out: null, idx: null, ac: null,
-  surf: {}, stack: null, edge: null, lum: null, edgeMax: 20, lumCap: 56, morph: true, morphRuns: 2, undo: [], tol: 26, name: ''
+  grid: null, low: null, surf: {}, stack: null,
+  mode: 'auto', brush: 26, tol: 65, undo: [], drag: null, poly: null, tolT: null
 };
 
 function hexRgb(hx) {
@@ -616,7 +642,7 @@ function rgbToHueSat(r, g, b) {
 
 function hueSatToRgb(h, s, l) {
   const c = (1 - Math.abs(2 * l - 1)) * s;
-  const hp = ((h % 360) + 360) % 360 / 60;
+  const hp = (((h % 360) + 360) % 360) / 60;
   const x = c * (1 - Math.abs((hp % 2) - 1));
   let r = 0, g = 0, b = 0;
   if (hp < 1) { r = c; g = x; }
@@ -629,30 +655,8 @@ function hueSatToRgb(h, s, l) {
   return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
 }
 
-function photoAllocate() {
-  const N = PH.W * PH.H;
-  PH.idx = new Uint8Array(N);
-  PH.ac = new Uint8Array(N);
-  PH.stack = new Int32Array(N);
-  PH.out = new ImageData(PH.W, PH.H);
-  PH.grid = { W: PH.W, H: PH.H, base: PH.base };
-  gridMaps(PH.grid);
-  PH.edge = PH.grid.edge;
-  PH.lum = PH.grid.lum;
-  PH.low = photoHalfGrid();
-  PH.surf = {};
-  const lN = PH.low.W * PH.low.H;
-  SURFACES.forEach(k => {
-    PH.surf[k] = {
-      seeds: [], lmask: new Uint8Array(lN), lstack: new Int32Array(lN),
-      mask: new Uint8Array(N), alpha: new Uint8Array(N), tmp: new Uint8Array(N)
-    };
-  });
-}
-
-/* A gradient map of a grid, so the fill stops at a real edge (a corner, a
-   frame, a piece of furniture) instead of walking through it. Returns luma too,
-   which the fill uses as a second limit. */
+/* Gradient magnitude and luma for any grid, so the fill can refuse a pixel
+   that sits on a real edge. */
 function gridMaps(grid) {
   const W = grid.W, H = grid.H, N = W * H, b = grid.base;
   const lum = new Uint8Array(N);
@@ -672,13 +676,51 @@ function gridMaps(grid) {
   }
   grid.lum = lum;
   grid.edge = edge;
-  return edge;
 }
 
-/* The fill runs on a half-resolution copy of the photo: noise averages out, so
-   the region it grows has a smooth outline, and it is four times cheaper. The
-   outline is then lifted back to full resolution, where the edge map still
-   decides the fine boundary. */
+/* A separable box blur over an 8-bit map. */
+function boxBlur8(src, W, H, r) {
+  const tmp = new Uint16Array(W * H), out = new Uint8Array(W * H), span = 2 * r + 1;
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    let sum = 0;
+    for (let k = -r; k <= r; k++) sum += src[row + Math.min(W - 1, Math.max(0, k))];
+    for (let x = 0; x < W; x++) {
+      tmp[row + x] = (sum / span) | 0;
+      sum += src[row + Math.min(W - 1, x + r + 1)] - src[row + Math.max(0, x - r)];
+    }
+  }
+  for (let x = 0; x < W; x++) {
+    let sum = 0;
+    for (let k = -r; k <= r; k++) sum += tmp[Math.min(H - 1, Math.max(0, k)) * W + x];
+    for (let y = 0; y < H; y++) {
+      out[y * W + x] = (sum / span) | 0;
+      sum += tmp[Math.min(H - 1, y + r + 1) * W + x] - tmp[Math.max(0, y - r) * W + x];
+    }
+  }
+  return out;
+}
+
+/* Busy areas: a patch of wall with real structure in it, like a socket, a
+   switch or a cable. Smooth plaster, a stain and a shadow are not busy. */
+function busyMask(grid) {
+  const W = grid.W, H = grid.H, N = W * H;
+  const blurred = boxBlur8(grid.edge, W, H, 4);
+  const busy = new Uint8Array(N);
+  for (let p = 0; p < N; p++) if (blurred[p] > 6) busy[p] = 1;
+  return busy;
+}
+
+/* The strong-line barrier: every pixel within two of a strong gradient. A
+   window frame, a door frame, a ceiling line and the outline of a socket all
+   become continuous walls the fill cannot cross. */
+function barrierMask(grid) {
+  const N = grid.W * grid.H, edge = grid.edge, strong = 44;
+  const raw = new Uint8Array(N);
+  for (let p = 0; p < N; p++) if (edge[p] > strong) raw[p] = 1;
+  return dilateMask(raw, grid.W, grid.H, 2);
+}
+
 function photoHalfGrid() {
   const W = PH.W, H = PH.H, lw = Math.max(1, Math.round(W / 2)), lh = Math.max(1, Math.round(H / 2));
   const base = new Uint8ClampedArray(lw * lh * 4);
@@ -699,8 +741,6 @@ function photoHalfGrid() {
   }
   const grid = { W: lw, H: lh, base: base };
   gridMaps(grid);
-  // A thin edge at full resolution (a window bar, a frame line) would average
-  // away here, so the half grid takes the strongest edge in each 2x2 block.
   const fe = PH.grid.edge, W0 = PH.W, H0 = PH.H;
   for (let y = 0; y < lh; y++) {
     for (let x = 0; x < lw; x++) {
@@ -718,13 +758,56 @@ function photoHalfGrid() {
   return grid;
 }
 
-/* Seeded region fill on the half grid. Two limits keep it on one surface: each
-   step may differ from the pixel it came from by only about half the tolerance,
-   so a smooth shading gradient is followed but a real edge stops it; and no
-   pixel may sit more than 1.25x the tolerance from the seed, nor more than
-   lumCap in brightness, so the fill cannot drift across the photo or onto a
-   window. */
-function photoFill(k, seed) {
+function photoAllocate() {
+  const N = PH.W * PH.H;
+  PH.idx = new Uint8Array(N);
+  PH.ac = new Uint8Array(N);
+  PH.stack = new Int32Array(N);
+  PH.out = new ImageData(PH.W, PH.H);
+  PH.grid = { W: PH.W, H: PH.H, base: PH.base };
+  gridMaps(PH.grid);
+  PH.barrier = barrierMask(PH.grid);
+  PH.busy = busyMask(PH.grid);
+  PH.low = photoHalfGrid();
+  PH.low.barrier = barrierMask(PH.low);
+  PH.surf = {};
+  const lN = PH.low.W * PH.low.H;
+  SURFACES.forEach(k => {
+    PH.surf[k] = {
+      seeds: [], strokes: [], polys: [],
+      lmask: new Uint8Array(lN), lstack: new Int32Array(lN),
+      mask: new Uint8Array(N), alpha: new Uint8Array(N),
+      tmp: new Uint8Array(N), tmp2: new Uint8Array(N),
+      opacity: (S.photo.opacity && S.photo.opacity[k] != null) ? S.photo.opacity[k] : 100
+    };
+  });
+}
+
+/* Grow a 0/1 mask by a few pixels. Used to close the small gaps in a strong
+   outline, so a socket or a window frame becomes a continuous barrier. */
+function dilateMask(src, W, H, passes) {
+  let cur = src;
+  for (let i = 0; i < passes; i++) {
+    const next = new Uint8Array(W * H);
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const p = row + x;
+        if (cur[p]) { next[p] = 1; continue; }
+        const up = y > 0 && cur[p - W], dn = y < H - 1 && cur[p + W];
+        const lf = x > 0 && cur[p - 1], rt = x < W - 1 && cur[p + 1];
+        if (up || dn || lf || rt) next[p] = 1;
+        else if ((up && lf) || (up && rt) || (dn && lf) || (dn && rt)) next[p] = 1;
+      }
+    }
+    cur = next;
+  }
+  return cur;
+}
+
+/* Generous region grow on the half grid. The edge barrier keeps it off a
+   frame; the tolerance is wide enough that stains and shading stay inside. */
+function photoFillLow(k, seed) {
   const s = PH.surf[k];
   if (!s) return;
   const low = PH.low, W = low.W, H = low.H, base = low.base, lum = low.lum, edge = low.edge;
@@ -733,9 +816,9 @@ function photoFill(k, seed) {
   const sy = Math.min(H - 1, Math.max(0, Math.floor(seed.y / 2)));
   const start = sy * W + sx;
   if (mask[start]) return;
-  const tol = PH.tol, cap = tol * 1.25, cap2 = cap * cap;
-  const step = Math.max(8, Math.min(20, Math.round(tol * 0.45))), step2 = step * step;
-  const lumCap = PH.lumCap, edgeMax = PH.edgeMax;
+  const tol = PH.tol, cap = tol * 1.3, cap2 = cap * cap;
+  const step = Math.max(12, Math.min(30, Math.round(tol * 0.5))), step2 = step * step;
+  const lumCap = PH.tol * 1.6, edgeMax = 16;
   const si = start * 4;
   const sr = base[si], sg = base[si + 1], sb = base[si + 2], lumSeed = lum[start];
   let sp = 0;
@@ -754,7 +837,7 @@ function photoFill(k, seed) {
       const qi = q * 4;
       const d1 = base[qi] - r, d2 = base[qi + 1] - g, d3 = base[qi + 2] - b;
       if (d1 * d1 + d2 * d2 + d3 * d3 > step2) continue;
-      if (edge[q] > edgeMax) continue;
+      if (edge[q] > edgeMax || low.barrier[q]) continue;
       const dl = lum[q] - lumSeed;
       if (dl > lumCap || dl < -lumCap) continue;
       const e1 = base[qi] - sr, e2 = base[qi + 1] - sg, e3 = base[qi + 2] - sb;
@@ -764,13 +847,12 @@ function photoFill(k, seed) {
   }
 }
 
-/* Lift the half-grid outline back to full resolution. A full-resolution edge
-   still wins: a pixel sitting on one is left out, so a frame, a window bar or
-   a crisp corner keeps its line. */
+/* Lift the half-grid outline to full resolution. A full-resolution edge still
+   wins, so a window bar or a frame line keeps its boundary. */
 function photoUpsample(k) {
   const s = PH.surf[k];
   if (!s) return;
-  const W = PH.W, H = PH.H, m = s.mask, lm = s.lmask, edge = PH.edge, edgeMax = PH.edgeMax;
+  const W = PH.W, H = PH.H, m = s.mask, lm = s.lmask, edge = PH.edge || PH.grid.edge, edgeMax = 16;
   const lw = PH.low.W, lh = PH.low.H;
   m.fill(0);
   for (let ly = 0; ly < lh; ly++) {
@@ -786,7 +868,7 @@ function photoUpsample(k) {
           const x = x0 + dx;
           if (x >= W) break;
           const p = frow + x;
-          if (edge[p] > edgeMax) continue;
+          if (edge[p] > edgeMax || PH.barrier[p]) continue;
           m[p] = 255;
         }
       }
@@ -794,8 +876,251 @@ function photoUpsample(k) {
   }
 }
 
-/* Two rounds of a 1-4-6-4-1 blur on the mask: the interior stays opaque and
-   the boundary fades over about three pixels, so the edge is not a staircase. */
+/* Keep only the largest connected blob, so a stray patch the grow leaked into
+   is dropped rather than painted. */
+function photoLargest(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, seen = s.tmp2, stack = PH.stack;
+  seen.fill(0);
+  let bestId = -1, bestSize = 0;
+  const comp = new Int32Array(0);
+  let label = 0;
+  const sizes = [];
+  const ids = [];
+  for (let p0 = 0; p0 < N; p0++) {
+    if (!m[p0] || seen[p0]) continue;
+    let sp = 0, size = 0;
+    stack[sp++] = p0; seen[p0] = 1;
+    label++;
+    while (sp) {
+      const p = stack[--sp];
+      size++;
+      const x = p % W;
+      if (x > 0 && m[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && m[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && m[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && m[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    ids.push(label); sizes.push(size);
+    if (size > bestSize) { bestSize = size; bestId = label; }
+  }
+  if (bestId < 0) return;
+  // second pass: clear every pixel not in the winning component
+  seen.fill(0);
+  let sp = 0;
+  const seedIdx = [];
+  for (let p = 0; p < N; p++) if (m[p]) { seedIdx.push(p); break; }
+  // relabel the winning component by growing from a pixel that belongs to it
+  // (walk components again, but only keep the largest)
+  let current = 0, keep = new Uint8Array(N);
+  seen.fill(0);
+  for (let p0 = 0; p0 < N; p0++) {
+    if (!m[p0] || seen[p0]) continue;
+    current++;
+    sp = 0;
+    const members = [];
+    stack[sp++] = p0; seen[p0] = 1;
+    while (sp) {
+      const p = stack[--sp];
+      members.push(p);
+      const x = p % W;
+      if (x > 0 && m[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && m[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && m[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && m[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (members.length === bestSize) { for (let i = 0; i < members.length; i++) keep[members[i]] = 1; }
+  }
+  for (let p = 0; p < N; p++) if (m[p] && !keep[p]) m[p] = 0;
+}
+
+/* Close the areas the region encloses, and only those that are a stain, a patch
+   of plaster or a shadow. Strong lines count as walls here, so a socket ringed
+   by its own outline and the cable is enclosed too: it is an object and stays
+   out, at any tolerance. */
+function photoHoles(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, edge = PH.grid.edge, bar = PH.barrier;
+  const outside = s.tmp2;
+  outside.fill(0);
+  const stack = PH.stack;
+  let sp = 0;
+  const open = p => !m[p] && !bar[p] && !outside[p];
+  const push = p => { if (open(p)) { outside[p] = 1; stack[sp++] = p; } };
+  for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+  while (sp) {
+    const p = stack[--sp];
+    const x = p % W;
+    if (x > 0) push(p - 1);
+    if (x < W - 1) push(p + 1);
+    if (p >= W) push(p - W);
+    if (p < N - W) push(p + W);
+  }
+  const seen = new Uint8Array(N);
+  const maxHole = N * 0.12;
+  const hardEdge = 42;
+  for (let p0 = 0; p0 < N; p0++) {
+    if (m[p0] || bar[p0] || outside[p0] || seen[p0]) continue;
+    sp = 0;
+    const members = [];
+    stack[sp++] = p0; seen[p0] = 1;
+    while (sp) {
+      const p = stack[--sp];
+      members.push(p);
+      const x = p % W;
+      if (x > 0 && open(p - 1) && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && open(p + 1) && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && open(p - W) && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && open(p + W) && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (members.length > maxHole) continue;
+    let inner = 0, hard = 0, rimM = 0, rimB = 0;
+    for (let i = 0; i < members.length; i++) {
+      const p = members[i], x = p % W, y = (p - x) / W;
+      if (x > 0) { if (m[p - 1]) rimM++; else if (bar[p - 1]) rimB++; }
+      if (x < W - 1) { if (m[p + 1]) rimM++; else if (bar[p + 1]) rimB++; }
+      if (p >= W) { if (m[p - W]) rimM++; else if (bar[p - W]) rimB++; }
+      if (p < N - W) { if (m[p + W]) rimM++; else if (bar[p + W]) rimB++; }
+      if (x < 2 || y < 2 || x > W - 3 || y > H - 3) continue;
+      if (!open(p - 1) || !open(p + 1) || !open(p - W) || !open(p + W) ||
+          !open(p - W - 1) || !open(p - W + 1) || !open(p + W - 1) || !open(p + W + 1)) continue;
+      inner++;
+      if (edge[p] > hardEdge) hard++;
+    }
+    if (inner < 20) continue;
+    if (rimB > 0.5 * (rimM + rimB)) continue;    // ringed by strong lines: an object
+    if (hard / inner > 0.03) continue;
+    for (let i = 0; i < members.length; i++) m[members[i]] = 255;
+  }
+}
+
+/* Take the busy patches out of the region: that is what keeps a socket, a
+   switch and a cable out of the tint. The hole pass then re-checks each one and
+   leaves it alone because its outline is a hard edge. */
+function photoCarveBusy(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const N = PH.W * PH.H, m = s.mask, busy = PH.busy;
+  for (let p = 0; p < N; p++) if (m[p] && busy[p]) m[p] = 0;
+}
+
+/* Leave a one-pixel gap along the strongest lines: a window frame, a door
+   frame, a ceiling line. */
+function photoEdgeTrim(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask, edge = PH.grid.edge, mark = s.tmp2;
+  mark.fill(0);
+  const strong = 44;
+  for (let p = 0; p < N; p++) if (m[p] && edge[p] > strong) mark[p] = 1;
+  for (let y = 1; y < H - 1; y++) {
+    const row = y * W;
+    for (let x = 1; x < W - 1; x++) {
+      const p = row + x;
+      if (!m[p]) continue;
+      if (mark[p] || mark[p - 1] || mark[p + 1] || mark[p - W] || mark[p + W]) m[p] = 0;
+    }
+  }
+}
+
+function photoStrokeApply(k, stroke) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, m = s.mask;
+  const r = Math.max(2, Math.round(stroke.size / 2));
+  const val = stroke.mode === 'erase' ? 0 : 255;
+  const stamp = (cx, cy) => {
+    const x0 = Math.max(0, Math.round(cx) - r), x1 = Math.min(W - 1, Math.round(cx) + r);
+    const y0 = Math.max(0, Math.round(cy) - r), y1 = Math.min(H - 1, Math.round(cy) + r);
+    const r2 = r * r;
+    for (let y = y0; y <= y1; y++) {
+      const dy = y - cy, row = y * W;
+      for (let x = x0; x <= x1; x++) {
+        const dx = x - cx;
+        if (dx * dx + dy * dy <= r2) m[row + x] = val;
+      }
+    }
+  };
+  const pts = stroke.pts;
+  if (!pts.length) return;
+  if (pts.length === 1) { stamp(pts[0].x, pts[0].y); return; }
+  const step = Math.max(1, r / 2);
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const dx = b.x - a.x, dy = b.y - a.y;
+    const dist = Math.hypot(dx, dy);
+    const n = Math.max(1, Math.ceil(dist / step));
+    for (let j = 0; j <= n; j++) stamp(a.x + dx * (j / n), a.y + dy * (j / n));
+  }
+}
+
+function photoPolyFill(k, poly) {
+  const s = PH.surf[k];
+  if (!s || !poly || poly.length < 3) return;
+  const W = PH.W, H = PH.H, m = s.mask;
+  let minY = H, maxY = 0;
+  for (let i = 0; i < poly.length; i++) {
+    if (poly[i].y < minY) minY = poly[i].y;
+    if (poly[i].y > maxY) maxY = poly[i].y;
+  }
+  minY = Math.max(0, Math.floor(minY)); maxY = Math.min(H - 1, Math.ceil(maxY));
+  const xs = [];
+  for (let y = minY; y <= maxY; y++) {
+    xs.length = 0;
+    const cy = y + 0.5;
+    for (let i = 0; i < poly.length; i++) {
+      const a = poly[i], b = poly[(i + 1) % poly.length];
+      if ((a.y <= cy && b.y > cy) || (b.y <= cy && a.y > cy)) {
+        xs.push(a.x + (cy - a.y) / (b.y - a.y) * (b.x - a.x));
+      }
+    }
+    if (xs.length < 2) continue;
+    xs.sort((p, q) => p - q);
+    for (let i = 0; i + 1 < xs.length; i += 2) {
+      const x0 = Math.max(0, Math.round(xs[i])), x1 = Math.min(W - 1, Math.round(xs[i + 1]));
+      const row = y * W;
+      for (let x = x0; x <= x1; x++) m[row + x] = 255;
+    }
+  }
+}
+
+function photoMorph(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, m = s.mask, t = s.tmp;
+  const erode = () => {
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const p = row + x;
+        if (!m[p]) { t[p] = 0; continue; }
+        const ok = (x > 0 && m[p - 1]) && (x < W - 1 && m[p + 1]) && (y > 0 && m[p - W]) && (y < H - 1 && m[p + W]);
+        t[p] = ok ? 255 : 0;
+      }
+    }
+  };
+  const dilate = () => {
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const p = row + x;
+        if (m[p]) { t[p] = 255; continue; }
+        const ok = (x > 0 && m[p - 1]) || (x < W - 1 && m[p + 1]) || (y > 0 && m[p - W]) || (y < H - 1 && m[p + W]);
+        t[p] = ok ? 255 : 0;
+      }
+    }
+  };
+  for (let i = 0; i < 2; i++) {
+    erode(); m.set(t);
+    dilate(); m.set(t);
+    dilate(); m.set(t);
+    erode(); m.set(t);
+  }
+}
+
 function photoFeather(k) {
   const s = PH.surf[k];
   if (!s) return;
@@ -825,81 +1150,27 @@ function photoFeather(k) {
   pass(a, t);
 }
 
-/* Open then close: an open lifts the ragged pixel noise off the boundary, a
-   close fills the pinholes it leaves behind. */
-function photoMorph(k) {
-  const s = PH.surf[k];
-  if (!s) return;
-  const W = PH.W, H = PH.H, m = s.mask, t = s.tmp;
-  const erode = () => {
-    for (let y = 0; y < H; y++) {
-      const row = y * W;
-      for (let x = 0; x < W; x++) {
-        const p = row + x;
-        if (!m[p]) { t[p] = 0; continue; }
-        const ok = (x > 0 && m[p - 1]) && (x < W - 1 && m[p + 1]) && (y > 0 && m[p - W]) && (y < H - 1 && m[p + W]);
-        t[p] = ok ? 255 : 0;
-      }
-    }
-  };
-  const dilate = () => {
-    for (let y = 0; y < H; y++) {
-      const row = y * W;
-      for (let x = 0; x < W; x++) {
-        const p = row + x;
-        if (m[p]) { t[p] = 255; continue; }
-        const ok = (x > 0 && m[p - 1]) || (x < W - 1 && m[p + 1]) || (y > 0 && m[p - W]) || (y < H - 1 && m[p + W]);
-        t[p] = ok ? 255 : 0;
-      }
-    }
-  };
-  for (let r = 0; r < PH.morphRuns; r++) {
-    erode(); m.set(t);
-    dilate(); m.set(t);
-    dilate(); m.set(t);
-    erode(); m.set(t);
-  }
-}
-
-/* A light despeckle before feathering: isolated pixels and pinholes along the
-   boundary are what make a fill look ragged. */
-function photoDespeckle(k) {
-  const s = PH.surf[k];
-  if (!s) return;
-  const W = PH.W, H = PH.H, m = s.mask, t = s.tmp;
-  for (let y = 0; y < H; y++) {
-    const row = y * W;
-    for (let x = 0; x < W; x++) {
-      const p = row + x;
-      const up = y > 0, dn = y < H - 1, lf = x > 0, rt = x < W - 1;
-      let n = 0;
-      if (lf && m[p - 1]) n++;
-      if (rt && m[p + 1]) n++;
-      if (up && m[p - W]) n++;
-      if (dn && m[p + W]) n++;
-      if (lf && up && m[p - W - 1]) n++;
-      if (rt && up && m[p - W + 1]) n++;
-      if (lf && dn && m[p + W - 1]) n++;
-      if (rt && dn && m[p + W + 1]) n++;
-      t[p] = m[p] ? (n >= 3 ? 255 : 0) : (n >= 6 ? 255 : 0);
-    }
-  }
-  m.set(t);
-}
-
 function photoRebuild(k) {
   const s = PH.surf[k];
   if (!s) return;
-  s.lmask.fill(0);
-  for (let i = 0; i < s.seeds.length; i++) photoFill(k, s.seeds[i]);
-  photoUpsample(k);
-  if (PH.morph) photoMorph(k);
-  else photoDespeckle(k);
+  s.mask.fill(0);
+  if (s.seeds.length) {
+    s.lmask.fill(0);
+    for (let i = 0; i < s.seeds.length; i++) photoFillLow(k, s.seeds[i]);
+    photoUpsample(k);
+    photoCarveBusy(k);
+    photoEdgeTrim(k);
+    photoLargest(k);
+    photoHoles(k);
+  }
+  for (let i = 0; i < s.polys.length; i++) photoPolyFill(k, s.polys[i]);
+  for (let i = 0; i < s.strokes.length; i++) photoStrokeApply(k, s.strokes[i]);
+  photoMorph(k);
   photoFeather(k);
 }
 
-/* Hue and saturation come from the Tambour colour; lightness stays the photo's,
-   so shading and shadows survive. */
+/* Hue and saturation from the Tambour colour, lightness from the photo, so
+   shading and texture stay visible under the tint. */
 function photoComposite() {
   if (!PH.ready) return;
   const W = PH.W, H = PH.H, N = W * H, base = PH.base, out = PH.out.data;
@@ -915,8 +1186,12 @@ function photoComposite() {
     if (!rgb) continue;
     const s = PH.surf[key];
     if (!s) continue;
-    const a = s.alpha, t = i + 1;
-    for (let p = 0; p < N; p++) { const v = a[p]; if (v >= ac[p] && v) { ac[p] = v; idx[p] = t; } }
+    const a = s.alpha, t = i + 1, op = Math.max(0, Math.min(100, s.opacity)) / 100;
+    if (op <= 0) continue;
+    for (let p = 0; p < N; p++) {
+      const v = a[p] * op;
+      if (v > ac[p]) { ac[p] = v; idx[p] = t; }
+    }
   }
   for (let p = 0; p < N; p++) {
     const al = ac[p];
@@ -937,8 +1212,32 @@ function photoComposite() {
     if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
     cv.getContext('2d').putImageData(PH.out, 0, 0);
   }
+  photoDrawPoly();
 }
 
+function photoDrawPoly() {
+  const cv = $('#photoCanvas');
+  if (!cv) return;
+  const ctx = cv.getContext('2d');
+  const pts = PH.poly;
+  if (!pts || !pts.length) return;
+  const dpr = 1;
+  ctx.save();
+  ctx.lineWidth = 2 * dpr;
+  ctx.strokeStyle = '#ffffff';
+  ctx.fillStyle = '#17605c';
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+  for (let i = 0; i < pts.length; i++) {
+    ctx.beginPath();
+    ctx.arc(pts[i].x, pts[i].y, 4 * dpr, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  ctx.restore();
+}
 function photoLoad(file) {
   if (!file) return;
   const fail = () => { const el = $('#photoStatus'); if (el) el.textContent = t('photoLoadErr'); };
@@ -956,10 +1255,9 @@ function photoLoad(file) {
     try { data = ctx.getImageData(0, 0, W, H); } catch (e) { return fail(); }
     PH.W = W; PH.H = H;
     PH.base = new Uint8ClampedArray(data.data);
-    PH.undo = [];
+    PH.undo = []; PH.drag = null; PH.poly = null;
     photoAllocate();
     PH.ready = true;
-    PH.name = file.name || '';
     const stage = $('#photoStage'), tools = $('#photoTools');
     if (stage) stage.hidden = false;
     if (tools) tools.hidden = false;
@@ -993,27 +1291,58 @@ function photoPointToPixel(clientX, clientY) {
   return { x: x, y: y };
 }
 
-function photoAddSeed(k, x, y) {
+function photoTintRgba(k) {
+  const c = byCode(S.photo.colours[k]);
+  const rgb = c && c.hx ? hexRgb(c.hx) : [23, 96, 92];
   const s = PH.surf[k];
-  if (!s) return false;
-  s.seeds.push({ x: x, y: y });
-  return true;
+  const op = s ? Math.max(0.15, Math.min(1, s.opacity / 100)) : 1;
+  return 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + op.toFixed(2) + ')';
 }
 
-/* One tap is one region; dragging sweeps a run of seeds so a shaded wall can be
-   covered in a single gesture. A whole gesture is one undo step. */
+/* Preview while a brush stroke is in flight: the real mask is rebuilt once, on
+   pointer up, so a drag does not re-render the whole photo on every move. */
+function photoStrokePreview(pts, mode, size, k) {
+  const cv = $('#photoCanvas');
+  if (!cv || !pts.length) return;
+  const ctx = cv.getContext('2d');
+  ctx.save();
+  ctx.lineWidth = Math.max(2, size);
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = mode === 'erase' ? 'rgba(255,255,255,0.55)' : photoTintRgba(k);
+  ctx.beginPath();
+  ctx.moveTo(pts[0].x, pts[0].y);
+  if (pts.length === 1) ctx.lineTo(pts[0].x + 0.1, pts[0].y);
+  for (let i = 1; i < pts.length; i++) ctx.lineTo(pts[i].x, pts[i].y);
+  ctx.stroke();
+  ctx.restore();
+}
+
 function photoDown(e) {
   const p = photoPointToPixel(e.clientX, e.clientY);
   if (!p) return;
   const k = S.photo.active;
-  PH.drag = { k: k, added: 0, lastX: p.x, lastY: p.y, t: 0 };
-  if (photoAddSeed(k, p.x, p.y)) PH.drag.added++;
+  const s = PH.surf[k];
+  if (!s) return;
+  if (PH.mode === 'poly') {
+    if (!PH.poly || PH.poly.k !== k) PH.poly = { k: k, pts: [] };
+    PH.poly.pts.push(p);
+    photoComposite();
+    photoStatus();
+    return;
+  }
+  if (PH.mode === 'brush' || PH.mode === 'erase') {
+    PH.drag = { k: k, mode: PH.mode, size: PH.brush, pts: [p] };
+    photoStrokePreview([p], PH.mode, PH.brush, k);
+    return;
+  }
+  s.seeds.push(p);
+  PH.undo.push({ k: k, kind: 'seed' });
   photoRebuild(k);
   photoComposite();
   renderPhotoSurfaces();
   photoStatus();
-  if (!S.photo.colours[k]) { PH.drag = null; pickPhotoColour(k); return; }
-  try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* no capture */ }
+  if (!S.photo.colours[k]) pickPhotoColour(k);
 }
 
 function photoMove(e) {
@@ -1021,20 +1350,22 @@ function photoMove(e) {
   if (!d) return;
   const p = photoPointToPixel(e.clientX, e.clientY);
   if (!p) return;
-  const dx = p.x - d.lastX, dy = p.y - d.lastY;
-  if (dx * dx + dy * dy < 36) return;
-  d.lastX = p.x; d.lastY = p.y;
-  if (!photoAddSeed(d.k, p.x, p.y)) return;
-  d.added++;
-  const now = performance.now();
-  if (now - d.t > 110) { d.t = now; photoRebuild(d.k); photoComposite(); }
+  const last = d.pts[d.pts.length - 1];
+  const dx = p.x - last.x, dy = p.y - last.y;
+  if (dx * dx + dy * dy < 4) return;
+  d.pts.push(p);
+  photoStrokePreview([last, p], d.mode, d.size, d.k);
 }
 
 function photoUp() {
   const d = PH.drag;
   PH.drag = null;
-  if (!d || !d.added) return;
-  PH.undo.push({ k: d.k, n: d.added });
+  if (!d || !d.pts.length) return;
+  const s = PH.surf[d.k];
+  if (!s) return;
+  const stroke = { mode: d.mode, size: d.size, pts: d.pts.slice() };
+  s.strokes.push(stroke);
+  PH.undo.push({ k: d.k, kind: 'stroke', ref: stroke });
   photoRebuild(d.k);
   photoComposite();
   renderPhotoSurfaces();
@@ -1043,9 +1374,17 @@ function photoUp() {
 
 function photoUndoLast() {
   const u = PH.undo.pop();
-  if (!u || !PH.surf[u.k]) return;
+  if (!u) return;
   const s = PH.surf[u.k];
-  s.seeds.length = Math.max(0, s.seeds.length - (u.n || 1));
+  if (!s) return;
+  if (u.kind === 'seed') s.seeds.pop();
+  else if (u.kind === 'stroke') {
+    const i = s.strokes.indexOf(u.ref);
+    if (i >= 0) s.strokes.splice(i, 1);
+  } else if (u.kind === 'poly') {
+    const i = s.polys.indexOf(u.ref);
+    if (i >= 0) s.polys.splice(i, 1);
+  }
   photoRebuild(u.k);
   photoComposite();
   renderPhotoSurfaces();
@@ -1057,14 +1396,32 @@ function photoClearAll() {
   SURFACES.forEach(k => {
     const s = PH.surf[k];
     if (!s) return;
-    s.seeds = [];
-    s.mask.fill(0);
-    s.lmask.fill(0);
-    s.alpha.fill(0);
+    s.seeds = []; s.strokes = []; s.polys = [];
+    s.mask.fill(0); s.lmask.fill(0); s.alpha.fill(0);
   });
-  PH.undo = [];
+  PH.undo = []; PH.poly = null;
   photoComposite();
   renderPhotoSurfaces();
+  photoStatus();
+}
+
+function photoClosePoly() {
+  if (!PH.poly || PH.poly.pts.length < 3) { photoStatus(t('photoPolyNeed')); return; }
+  const k = PH.poly.k;
+  const s = PH.surf[k];
+  const pts = PH.poly.pts.slice();
+  PH.poly = null;
+  s.polys.push(pts);
+  PH.undo.push({ k: k, kind: 'poly', ref: pts });
+  photoRebuild(k);
+  photoComposite();
+  renderPhotoSurfaces();
+  photoStatus();
+}
+
+function photoCancelPoly() {
+  PH.poly = null;
+  photoComposite();
   photoStatus();
 }
 
@@ -1093,16 +1450,18 @@ function renderPhotoSurfaces() {
     const sw = c && c.hx
       ? 'style="background:' + c.hx + '"'
       : 'style="background:repeating-linear-gradient(45deg,#f2efe9,#f2efe9 6px,#e6e1d8 6px,#e6e1d8 12px)"';
-    const n = PH.surf[k] ? PH.surf[k].seeds.length : 0;
+    const s = PH.surf[k];
+    const n = s ? s.seeds.length + s.strokes.length + s.polys.length : 0;
+    const op = s ? s.opacity : 100;
     const l1 = '<span class="l1">' + esc(t(k)) + (c ? '<span class="code">' + esc(c.c) + '</span>' : '') + '</span>';
     const l2 = c
       ? '<span class="l2" dir="ltr">' + esc(c.en) + (c.hx ? '' : ' · ' + esc(t('noColourData'))) + '</span>'
       : '<span class="l2 none">' + esc(t('noColour')) + '</span>';
-    const reg = n ? '<span class="l2 regions">' + esc(t('photoRegions', { n: n })) + '</span>' : '';
+    const meta = (n ? '<span class="l2 regions">' + esc(t('photoRegions', { n: n })) + (op < 100 ? ' · ' + op + '%' : '') + '</span>' : '');
     return '<div class="srow photo-row' + (on ? ' active' : '') + '" data-photo-row="' + k + '">' +
       '<span class="snum">' + (i + 1) + '</span>' +
       '<span class="ssw" ' + sw + '></span>' +
-      '<span class="smeta">' + l1 + l2 + reg + '</span>' +
+      '<span class="smeta">' + l1 + l2 + meta + '</span>' +
       '<span class="sbtns"><button class="btn small" type="button" data-photo-pick="' + k + '">' + esc(t('pick')) + '</button>' +
       (c ? '<button class="btn small" type="button" data-photo-clear="' + k + '" aria-label="' + esc(t('clear')) + '">✕</button>' : '') +
       '</span></div>';
@@ -1110,8 +1469,11 @@ function renderPhotoSurfaces() {
 
   $$('[data-photo-row]').forEach(el => el.addEventListener('click', () => {
     S.photo.active = el.dataset.photoRow;
+    if (PH.poly && PH.poly.k !== S.photo.active) PH.poly = null;
     saveState();
     renderPhotoSurfaces();
+    photoSyncControls();
+    photoComposite();
     photoStatus();
   }));
   $$('[data-photo-pick]').forEach(b => b.addEventListener('click', e => {
@@ -1124,7 +1486,7 @@ function renderPhotoSurfaces() {
     S.photo.colours[k] = '';
     saveState();
     const s = PH.surf[k];
-    if (s) { s.seeds = []; s.mask.fill(0); s.lmask.fill(0); s.alpha.fill(0); }
+    if (s) { s.seeds = []; s.strokes = []; s.polys = []; s.mask.fill(0); s.lmask.fill(0); s.alpha.fill(0); }
     PH.undo = PH.undo.filter(u => u.k !== k);
     photoComposite();
     renderPhotoSurfaces();
@@ -1132,15 +1494,37 @@ function renderPhotoSurfaces() {
   }));
 }
 
+/* Keep the sliders and the mode buttons showing the active surface's values. */
+function photoSyncControls() {
+  const s = PH.surf[S.photo.active];
+  const op = $('#photoOpacity'), opv = $('#photoOpacityVal');
+  if (op && s) { op.value = String(s.opacity); if (opv) opv.textContent = s.opacity + '%'; }
+  const bs = $('#photoBrush'), bsv = $('#photoBrushVal');
+  if (bs) { bs.value = String(PH.brush); if (bsv) bsv.textContent = PH.brush; }
+  const tl = $('#photoTol'), tlv = $('#photoTolVal');
+  if (tl) { tl.value = String(PH.tol); if (tlv) tlv.textContent = PH.tol; }
+  $$('#photoModes .mode').forEach(b => {
+    if (b.dataset.mode === PH.mode) b.setAttribute('aria-pressed', 'true');
+    else b.removeAttribute('aria-pressed');
+  });
+  const bw = $('#photoBrushRow');
+  if (bw) bw.hidden = !(PH.mode === 'brush' || PH.mode === 'erase');
+  const pw = $('#photoPolyRow');
+  if (pw) pw.hidden = PH.mode !== 'poly';
+}
+
 function photoStatus(extra) {
   const el = $('#photoStatus');
   if (!el) return;
   if (!PH.ready) { el.textContent = t('photoNoPhoto'); return; }
   const k = S.photo.active;
-  const base = S.photo.colours[k]
-    ? t('photoActive', { k: t(k) })
-    : t('photoNeedColour', { k: t(k) });
-  el.textContent = extra ? base + ' ' + extra : base;
+  const key = PH.mode === 'brush' ? 'photoBrushHint'
+    : PH.mode === 'erase' ? 'photoEraseHint'
+    : PH.mode === 'poly' ? 'photoPolyHint'
+    : (S.photo.colours[k] ? 'photoActive' : 'photoNeedColour');
+  let text = t(key, { k: t(k) });
+  if (extra) text += ' ' + extra;
+  el.textContent = text;
 }
 
 function renderPhoto() {
@@ -1148,6 +1532,7 @@ function renderPhoto() {
   if (stage) stage.hidden = !PH.ready;
   if (tools) tools.hidden = !PH.ready;
   renderPhotoSurfaces();
+  photoSyncControls();
   photoStatus();
   if (PH.ready) photoComposite();
 }
@@ -1502,21 +1887,55 @@ function wire() {
   if (pr) pr.addEventListener('click', photoClearAll);
   const pt = $('#photoTol');
   if (pt) pt.addEventListener('input', e => {
-    PH.tol = parseInt(e.target.value, 10) || 26;
+    PH.tol = parseInt(e.target.value, 10) || 65;
     const lv = $('#photoTolVal');
     if (lv) lv.textContent = String(PH.tol);
     clearTimeout(PH.tolT);
     PH.tolT = setTimeout(() => {
       if (!PH.ready) return;
-      SURFACES.forEach(k => { const s = PH.surf[k]; if (s && s.seeds.length) photoRebuild(k); });
+      SURFACES.forEach(k => { const s = PH.surf[k]; if (s && (s.seeds.length || s.strokes.length || s.polys.length)) photoRebuild(k); });
       photoComposite();
-    }, 160);
+    }, 180);
   });
+  const po = $('#photoOpacity');
+  if (po) po.addEventListener('input', e => {
+    const v = Math.max(0, Math.min(100, parseInt(e.target.value, 10) || 0));
+    const s = PH.surf[S.photo.active];
+    if (!s) return;
+    s.opacity = v;
+    S.photo.opacity[S.photo.active] = v;
+    saveState();
+    const lv = $('#photoOpacityVal');
+    if (lv) lv.textContent = v + '%';
+    photoComposite();
+    renderPhotoSurfaces();
+  });
+  const pb = $('#photoBrush');
+  if (pb) pb.addEventListener('input', e => {
+    PH.brush = parseInt(e.target.value, 10) || 26;
+    const lv = $('#photoBrushVal');
+    if (lv) lv.textContent = String(PH.brush);
+  });
+  $$('#photoModes .mode').forEach(b => b.addEventListener('click', () => {
+    PH.mode = b.dataset.mode;
+    if (PH.mode !== 'poly') PH.poly = null;
+    photoSyncControls();
+    photoStatus();
+    photoComposite();
+  }));
+  const pd = $('#photoPolyDone');
+  if (pd) pd.addEventListener('click', photoClosePoly);
+  const pcl = $('#photoPolyCancel');
+  if (pcl) pcl.addEventListener('click', photoCancelPoly);
   const pcv = $('#photoCanvas');
   if (pcv) {
-    pcv.addEventListener('pointerdown', e => { e.preventDefault(); photoDown(e); });
+    pcv.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      try { pcv.setPointerCapture(e.pointerId); } catch (err) { /* no capture */ }
+      photoDown(e);
+    });
     pcv.addEventListener('pointermove', e => { if (PH.drag) { e.preventDefault(); photoMove(e); } });
-    pcv.addEventListener('pointerup', e => { e.preventDefault(); photoUp(e); });
+    pcv.addEventListener('pointerup', e => { e.preventDefault(); photoUp(); });
     pcv.addEventListener('pointercancel', () => photoUp());
   }
 

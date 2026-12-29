@@ -816,9 +816,20 @@ function photoFillLow(k, seed) {
   const sy = Math.min(H - 1, Math.max(0, Math.floor(seed.y / 2)));
   const start = sy * W + sx;
   if (mask[start]) return;
-  const tol = PH.tol, cap = tol * 1.3, cap2 = cap * cap;
+  const tol = PH.tol, cap = tol * 1.9, cap2 = cap * cap;
   const step = Math.max(12, Math.min(30, Math.round(tol * 0.5))), step2 = step * step;
-  const lumCap = PH.tol * 1.6, edgeMax = 16;
+  const lumCap = PH.tol * 1.9, edgeMax = 16;
+  /* A darker band above the skirting is still wall, so the fill may cross a soft
+     tone change. The skirting itself is the stop: for every column, the
+     strongest horizontal edge below the seed is where the fill may not pass. */
+  const yStart = Math.max(1, sy + Math.round(H * 0.25));
+  let skirtRow = H, skirtSum = 0;
+  for (let y = yStart; y < H - 1; y++) {
+    const row = y * W;
+    let sum = 0;
+    for (let x = 0; x < W; x++) sum += Math.abs(lum[row + W + x] - lum[row - W + x]);
+    if (sum > skirtSum) { skirtSum = sum; skirtRow = y; }
+  }
   const si = start * 4;
   const sr = base[si], sg = base[si + 1], sb = base[si + 2], lumSeed = lum[start];
   let sp = 0;
@@ -834,6 +845,8 @@ function photoFillLow(k, seed) {
       else if (n === 2) { if (p < W) continue; q = p - W; }
       else { if (p >= W * (H - 1)) continue; q = p + W; }
       if (mask[q]) continue;
+      const qx = q % W, qy = (q - qx) / W;
+      if (qy >= skirtRow) continue;
       const qi = q * 4;
       const d1 = base[qi] - r, d2 = base[qi + 1] - g, d3 = base[qi + 2] - b;
       if (d1 * d1 + d2 * d2 + d3 * d3 > step2) continue;

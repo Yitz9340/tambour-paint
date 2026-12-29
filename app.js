@@ -732,7 +732,12 @@ function busyMask(grid) {
       if (p >= W && busy[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
       if (p < N - W && busy[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
     }
-    if (members.length < minObj) for (let i = 0; i < members.length; i++) busy[members[i]] = 0;
+    if (members.length < minObj) { for (let i = 0; i < members.length; i++) busy[members[i]] = 0; continue; }
+    /* An object has a hard outline; a patch of bare plaster is busy but soft.
+       Only the hard ones stay protected, so a plaster patch tints as wall. */
+    let hard = 0;
+    for (let i = 0; i < members.length; i++) if (grid.edge[members[i]] > 26) hard++;
+    if (hard / members.length < 0.05) for (let i = 0; i < members.length; i++) busy[members[i]] = 0;
   }
   return busy;
 }
@@ -1093,7 +1098,7 @@ function photoFillSpecks(k) {
     if (p < N - W) push(p + W);
   }
   const seen = new Uint8Array(N);
-  const maxArea = 1500;
+  const maxArea = Infinity;
   for (let p0 = 0; p0 < N; p0++) {
     if (m[p0] || outside[p0] || seen[p0]) continue;
     sp = 0;
@@ -1257,8 +1262,8 @@ function photoClean(k) {
     }
     if (members.length < minArea) for (let i = 0; i < members.length; i++) m[members[i]] = 0;
   }
-  // 5. close the small rings the object carve left behind
-  photoFillSpecks(k);
+  // 5. nothing else: holes were closed before the brush edits, so an erase
+  // the user made is not refilled by the automatic pass
 }
 
 function photoMorph(k) {

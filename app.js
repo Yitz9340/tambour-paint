@@ -990,10 +990,33 @@ function photoHoles(k) {
       inner++;
       if (edge[p] > hardEdge) hard++;
     }
-    if (inner < 20) continue;
+    if (inner < 4) continue;
     if (rimB > 0.5 * (rimM + rimB)) continue;    // ringed by strong lines: an object
     if (hard / inner > 0.03) continue;
     for (let i = 0; i < members.length; i++) m[members[i]] = 255;
+  }
+}
+
+/* Grow the finished region back by a pixel or two, but never onto a strong line
+   or a busy patch: that closes the gap around a socket and the notches along a
+   skirting without letting the tint onto the frame. */
+function photoGrow(k, passes) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, m = s.mask, t = s.tmp2, bar = PH.barrier, busy = PH.busy;
+  for (let i = 0; i < passes; i++) {
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const p = row + x;
+        if (m[p]) { t[p] = 255; continue; }
+        if (bar[p] || busy[p]) { t[p] = 0; continue; }
+        const up = y > 0 && m[p - W], dn = y < H - 1 && m[p + W];
+        const lf = x > 0 && m[p - 1], rt = x < W - 1 && m[p + 1];
+        t[p] = (up || dn || lf || rt) ? 255 : 0;
+      }
+    }
+    m.set(t);
   }
 }
 
@@ -1005,6 +1028,49 @@ function photoCarveBusy(k) {
   if (!s) return;
   const N = PH.W * PH.H, m = s.mask, busy = PH.busy;
   for (let p = 0; p < N; p++) if (m[p] && busy[p]) m[p] = 0;
+}
+
+/* Close the tiny pinholes a stain leaves behind, whatever their outline looks
+   like. The size cap is what keeps a socket out: it is far bigger than a speck. */
+function photoFillSpecks(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, N = W * H, m = s.mask;
+  const outside = s.tmp2, stack = PH.stack;
+  outside.fill(0);
+  let sp = 0;
+  const push = p => { if (!m[p] && !outside[p]) { outside[p] = 1; stack[sp++] = p; } };
+  for (let x = 0; x < W; x++) { push(x); push((H - 1) * W + x); }
+  for (let y = 0; y < H; y++) { push(y * W); push(y * W + W - 1); }
+  while (sp) {
+    const p = stack[--sp];
+    const x = p % W;
+    if (x > 0) push(p - 1);
+    if (x < W - 1) push(p + 1);
+    if (p >= W) push(p - W);
+    if (p < N - W) push(p + W);
+  }
+  const seen = new Uint8Array(N);
+  const maxArea = 260;
+  for (let p0 = 0; p0 < N; p0++) {
+    if (m[p0] || outside[p0] || seen[p0]) continue;
+    sp = 0;
+    const members = [];
+    stack[sp++] = p0; seen[p0] = 1;
+    while (sp) {
+      const p = stack[--sp];
+      members.push(p);
+      if (members.length > maxArea) break;
+      const x = p % W;
+      if (x > 0 && !m[p - 1] && !outside[p - 1] && !seen[p - 1]) { seen[p - 1] = 1; stack[sp++] = p - 1; }
+      if (x < W - 1 && !m[p + 1] && !outside[p + 1] && !seen[p + 1]) { seen[p + 1] = 1; stack[sp++] = p + 1; }
+      if (p >= W && !m[p - W] && !outside[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
+      if (p < N - W && !m[p + W] && !outside[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
+    }
+    if (members.length <= maxArea) {
+      for (let i = 0; i < members.length; i++) m[members[i]] = 255;
+    }
+  }
 }
 
 /* Leave a one-pixel gap along the strongest lines: a window frame, a door
@@ -1162,6 +1228,8 @@ function photoRebuild(k) {
     photoEdgeTrim(k);
     photoLargest(k);
     photoHoles(k);
+    photoFillSpecks(k);
+    photoGrow(k, 2);
   }
   for (let i = 0; i < s.polys.length; i++) photoPolyFill(k, s.polys[i]);
   for (let i = 0; i < s.strokes.length; i++) photoStrokeApply(k, s.strokes[i]);

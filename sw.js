@@ -1,4 +1,4 @@
-const CACHE = 'tambour-v9';
+const CACHE = 'tambour-v10';
 const ASSETS = [
   './', 'index.html', 'app.css', 'app.js',
   'colours.json', 'products.json',

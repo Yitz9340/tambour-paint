@@ -618,7 +618,7 @@ const PH = {
   W: 0, H: 0, ready: false,
   base: null, out: null, idx: null, ac: null,
   grid: null, low: null, surf: {}, stack: null,
-  mode: 'auto', brush: 26, tol: 65, strength: 55, undo: [], drag: null, poly: null, tolT: null
+  mode: 'auto', brush: 26, tol: 65, strength: 100, undo: [], drag: null, poly: null, tolT: null
 };
 
 function hexRgb(hx) {
@@ -713,11 +713,11 @@ function busyMask(grid) {
   const W = grid.W, H = grid.H, N = W * H;
   const blurred = boxBlur8(grid.edge, W, H, 2);
   const busy = new Uint8Array(N);
-  for (let p = 0; p < N; p++) if (blurred[p] > 6) busy[p] = 1;
+  for (let p = 0; p < N; p++) if (blurred[p] > 5) busy[p] = 1;
   /* A single stain speck is busy too, but it is not an object: only busy areas
      big enough to be a socket, a switch or a cable are kept. */
   const seen = new Uint8Array(N), stack = new Int32Array(N);
-  const minObj = Math.max(260, Math.round(N * 0.0006));
+  const minObj = Math.max(180, Math.round(N * 0.0004));
   for (let p0 = 0; p0 < N; p0++) {
     if (!busy[p0] || seen[p0]) continue;
     let sp = 0;
@@ -737,7 +737,7 @@ function busyMask(grid) {
        Only the hard ones stay protected, so a plaster patch tints as wall. */
     let hard = 0;
     for (let i = 0; i < members.length; i++) if (grid.edge[members[i]] > 26) hard++;
-    if (hard / members.length < 0.05) for (let i = 0; i < members.length; i++) busy[members[i]] = 0;
+    if (hard / members.length < 0.035) for (let i = 0; i < members.length; i++) busy[members[i]] = 0;
   }
   return busy;
 }
@@ -797,6 +797,16 @@ function photoAllocate() {
   PH.out = new ImageData(PH.W, PH.H);
   PH.grid = { W: PH.W, H: PH.H, base: PH.base };
   gridMaps(PH.grid);
+  /* A gently smoothed copy of the wall's lightness, in the same measure the
+     tint is built in. The tint takes its depth from this rather than the raw
+     pixel, so a stain or a scuff reads as shading instead of a blotch of a
+     different colour. */
+  const lh = new Uint8Array(N);
+  for (let p = 0, i = 0; p < N; p++, i += 4) {
+    const r = PH.base[i], g = PH.base[i + 1], b = PH.base[i + 2];
+    lh[p] = (Math.max(r, g, b) + Math.min(r, g, b)) >> 1;
+  }
+  PH.lumS = boxBlur8(lh, PH.W, PH.H, 8);
   PH.barrier = barrierMask(PH.grid);
   PH.busy = busyMask(PH.grid);
   PH.protect = dilateMask(PH.busy, PH.W, PH.H, 3);
@@ -806,7 +816,7 @@ function photoAllocate() {
   const lN = PH.low.W * PH.low.H;
   SURFACES.forEach(k => {
     PH.surf[k] = {
-      seeds: [], strokes: [], polys: [], skirtRow: 0,
+      seeds: [], strokes: [], polys: [], skirtRow: 0, ceilRow: 0,
       lmask: new Uint8Array(lN), lstack: new Int32Array(lN),
       mask: new Uint8Array(N), autoMask: new Uint8Array(N), alpha: new Uint8Array(N),
       tmp: new Uint8Array(N), tmp2: new Uint8Array(N),
@@ -854,16 +864,37 @@ function photoFillLow(k, seed) {
   /* A darker band above the skirting is still wall, so the fill may cross a soft
      tone change. The skirting itself is the stop: for every column, the
      strongest horizontal edge below the seed is where the fill may not pass. */
-  const yStart = Math.max(1, sy + Math.round(H * 0.25));
-  s.skirtRow = 0;
-  let skirtRow = H, skirtSum = 0;
-  for (let y = yStart; y < H - 1; y++) {
+  const rowSum = y => {
     const row = y * W;
     let sum = 0;
     for (let x = 0; x < W; x++) sum += Math.abs(lum[row + W + x] - lum[row - W + x]);
+    return sum;
+  };
+  /* The bottom stop is the skirting board: the strongest horizontal line below
+     the seed, but only when it really is down by the floor. A worktop, a
+     counter or the top of a fridge also draws a hard line, and stopping there
+     left the wall above the kitchen units bare. Below such a line the wall keeps
+     going, and the objects themselves are what the fill goes around. */
+  s.skirtRow = 0;
+  let skirtRow = H, skirtSum = 0;
+  for (let y = Math.max(1, sy + Math.round(H * 0.25)); y < H - 1; y++) {
+    const sum = rowSum(y);
     if (sum > skirtSum) { skirtSum = sum; skirtRow = y; }
   }
-  if (skirtSum > 0) s.skirtRow = skirtRow * 2;
+  const stopBottom = (skirtSum > 0 && skirtRow > H * 0.88) ? skirtRow : H;
+  if (stopBottom < H) s.skirtRow = stopBottom * 2;
+  /* The ceiling line is the same test above the seed: the strongest horizontal
+     line up there is where the wall stops at the top, so the fill may run all
+     the way to it instead of stopping short and leaving a bare strip. */
+  s.ceilRow = 0;
+  let ceilRow = 0, ceilSum = 0;
+  const cEnd = Math.max(3, sy - Math.round(H * 0.12));
+  for (let y = 1; y < cEnd; y++) {
+    const sum = rowSum(y);
+    if (sum > ceilSum) { ceilSum = sum; ceilRow = y; }
+  }
+  const stopTop = (ceilSum > 0 && ceilRow > 1) ? ceilRow : 0;
+  if (stopTop) s.ceilRow = Math.max(2, stopTop * 2);
   const si = start * 4;
   const sr = base[si], sg = base[si + 1], sb = base[si + 2], lumSeed = lum[start];
   let sp = 0;
@@ -880,10 +911,13 @@ function photoFillLow(k, seed) {
       else { if (p >= W * (H - 1)) continue; q = p + W; }
       if (mask[q]) continue;
       const qx = q % W, qy = (q - qx) / W;
-      if (qy >= skirtRow) continue;
+      if (qy >= stopBottom || qy <= stopTop) continue;
       const qi = q * 4;
       const d1 = base[qi] - r, d2 = base[qi + 1] - g, d3 = base[qi + 2] - b;
       if (d1 * d1 + d2 * d2 + d3 * d3 > step2) continue;
+      /* Right under the ceiling the wall is grubby and shaded, and the mould
+         along the line reads as texture. That last stretch is wall too, so the
+         tests loosen as the fill approaches the ceiling line. */
       if (edge[q] > edgeMax || low.barrier[q]) continue;
       const dl = lum[q] - lumSeed;
       if (dl > lumCap || dl < -lumCap) continue;
@@ -1114,9 +1148,16 @@ function photoFillSpecks(k) {
       if (p >= W && !m[p - W] && !outside[p - W] && !seen[p - W]) { seen[p - W] = 1; stack[sp++] = p - W; }
       if (p < N - W && !m[p + W] && !outside[p + W] && !seen[p + W]) { seen[p + W] = 1; stack[sp++] = p + W; }
     }
-    let guarded = false;
-    for (let i = 0; i < members.length; i++) if (PH.protect[members[i]]) { guarded = true; break; }
-    if (!guarded && members.length <= maxArea) {
+    let guarded = false, hard = 0;
+    for (let i = 0; i < members.length; i++) {
+      const q = members[i];
+      if (PH.protect[q]) guarded = true;
+      if (PH.grid.edge[q] > 42) hard++;
+    }
+    /* A mark on the plaster is filled whatever the busy map says; a socket or a
+       switch has a hard outline and stays out. */
+    const soft = hard / members.length < 0.12;
+    if ((!guarded || soft) && members.length <= maxArea) {
       for (let i = 0; i < members.length; i++) m[members[i]] = 255;
     }
   }
@@ -1205,6 +1246,76 @@ function photoPolyFill(k, poly) {
 /* The clean-up that runs automatically and again from the Clean edges button:
    snap the bottom to the skirting line, drop anything below it, open out thin
    trails, remove small stray blobs, and keep off the protected objects. */
+/* The paint on a real wall does not stop in a ragged line: it runs up to the
+   ceiling and down behind the units. So each column is carried on up to the
+   ceiling line and on down over the soft shadow at the bottom of the paint,
+   stopping at the first hard outline or protected object. */
+function photoColumnExtend(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, m = s.mask, busy = PH.busy, edge = PH.grid.edge;
+  const maxUp = Math.round(H * 0.18), maxDown = Math.round(H * 0.14);
+  const lum = PH.grid.lum;
+  if (s.ceilRow && s.ceilRow > 1) {
+    /* The ceiling line slopes across a photo, and on his wall the ceiling is
+       darker than the wall itself while the grime along the join is darker
+       still. So the line is found per column as where the ceiling's own tone
+       first drops away; everything below that, grime included, is wall. */
+    const band = Math.min(H - 2, Math.round(H * 0.35));
+    const colLine = new Int16Array(W);
+    for (let x = 0; x < W; x++) {
+      let ceil = 0, cn = 0;
+      for (let y = 0; y < Math.min(20, H); y++) { ceil += lum[y * W + x]; cn++; }
+      ceil /= Math.max(1, cn);
+      let cy = 0;
+      for (let y = 1; y < band; y++) {
+        let sm = 0;
+        for (let k = 0; k < 5; k++) sm += lum[Math.min(H - 1, y + k) * W + x];
+        if (sm / 5 < ceil - 14) { cy = y; break; }
+      }
+      if (cy >= 2) colLine[x] = cy;
+    }
+    /* A ceiling line is a straight join, so the row is smoothed across the
+       columns: a wobbly edge is the one thing that reads as fake. */
+    for (let x = 0; x < W; x++) {
+      const win = [];
+      for (let k = -6; k <= 6; k++) {
+        const xx = x + k;
+        if (xx >= 0 && xx < W && colLine[xx]) win.push(colLine[xx]);
+      }
+      if (!win.length) continue;
+      win.sort((a, b) => a - b);
+      colLine[x] = win[win.length >> 1];
+    }
+    for (let x = 0; x < W; x++) {
+      const cy = colLine[x];
+      if (cy < 2) continue;
+      let y0 = -1;
+      for (let y = cy + 1; y < H; y++) { if (m[y * W + x]) { y0 = y; break; } }
+      if (y0 < 0 || y0 - cy > maxUp) continue;
+      for (let y = y0 - 1; y > cy; y--) {
+        const p = y * W + x;
+        if (m[p]) continue;
+        m[p] = 255;
+      }
+    }
+  }
+  if (!s.skirtRow) {
+    for (let x = 0; x < W; x++) {
+      let y0 = -1;
+      for (let y = H - 1; y >= 0; y--) { if (m[y * W + x]) { y0 = y; break; } }
+      if (y0 < 0) continue;
+      let run = 0;
+      for (let y = y0 + 1; y < H && run < maxDown; y++) {
+        const p = y * W + x;
+        if (m[p]) continue;
+        if (busy[p] || edge[p] > 34) break;
+        m[p] = 255; run++;
+      }
+    }
+  }
+}
+
 function photoClean(k) {
   const s = PH.surf[k];
   if (!s) return;
@@ -1219,6 +1330,8 @@ function photoClean(k) {
       for (let x = 0; x < W; x++) if (auto[row + x]) m[row + x] = 0;
     }
   }
+  // 2b. the wall runs up to the ceiling line and down under the counter
+  photoColumnExtend(k);
   // 3. opening: a trail one or two pixels wide does not survive
   for (let y = 0; y < H; y++) {
     const row = y * W;
@@ -1352,8 +1465,11 @@ function photoRebuild(k) {
   photoFeather(k);
 }
 
-/* Hue and saturation from the Tambour colour, lightness from the photo, so
-   shading and texture stay visible under the tint. */
+/* Hue and saturation come from the Tambour colour. The depth comes from the
+   colour too: the wall's own mean brightness is mapped onto the swatch's
+   brightness, and each pixel keeps its brightness relative to that mean. So the
+   wall sits at the depth of the swatch, and its light and shade still read as
+   light and shade instead of one flat fill. */
 function photoComposite() {
   if (!PH.ready) return;
   const W = PH.W, H = PH.H, N = W * H, base = PH.base, out = PH.out.data;
@@ -1366,7 +1482,8 @@ function photoComposite() {
     const c = byCode(S.photo.colours[key]);
     const rgb = c && c.hx ? hexRgb(c.hx) : null;
     const hs = rgb ? rgbToHueSat(rgb[0], rgb[1], rgb[2]) : null;
-    tgt[i + 1] = hs ? [hs[0], hs[1] * (PH.strength / 100)] : null;
+    /* [hue, saturation, lightness] of the swatch itself. */
+    tgt[i + 1] = hs ? [hs[0], hs[1], (Math.max(rgb[0], rgb[1], rgb[2]) + Math.min(rgb[0], rgb[1], rgb[2])) / 510] : null;
     if (!rgb) continue;
     const s = PH.surf[key];
     if (!s) continue;
@@ -1377,6 +1494,18 @@ function photoComposite() {
       if (v > ac[p]) { ac[p] = v; idx[p] = t; }
     }
   }
+  /* The wall's mean brightness, measured on the smoothed copy so a stain does
+     not drag it around. */
+  const lumS = PH.lumS || PH.grid.lum;
+  const sumL = new Float64Array(SURFACES.length + 1), cntL = new Float64Array(SURFACES.length + 1);
+  for (let p = 0; p < N; p++) {
+    const al = ac[p];
+    if (!al) continue;
+    const t = idx[p];
+    if (!tgt[t]) continue;
+    sumL[t] += lumS[p] * al; cntL[t] += al;
+  }
+  const f = Math.max(0, Math.min(1, PH.strength / 100));
   for (let p = 0; p < N; p++) {
     const al = ac[p];
     if (!al) continue;
@@ -1384,12 +1513,21 @@ function photoComposite() {
     if (!th) continue;
     const pi = p * 4;
     const r = base[pi], g = base[pi + 1], b = base[pi + 2];
-    const l = (Math.max(r, g, b) + Math.min(r, g, b)) / 510;
-    const c2 = hueSatToRgb(th[0], th[1], l);
-    const f = al / 255;
-    out[pi] = r + (c2[0] - r) * f;
-    out[pi + 1] = g + (c2[1] - g) * f;
-    out[pi + 2] = b + (c2[2] - b) * f;
+    const l0 = (Math.max(r, g, b) + Math.min(r, g, b)) / 510;
+    /* Smooth the fine patchiness, keep the broad light and shade. */
+    const l = l0 + (lumS[p] / 255 - l0) * 0.8;
+    const mean = cntL[idx[p]] ? sumL[idx[p]] / cntL[idx[p]] / 255 : 0.5;
+    let rel = l / Math.max(0.06, mean);
+    if (rel > 1.45) rel = 1.45; else if (rel < 0.65) rel = 0.65;
+    let lt = th[2] * rel;
+    if (lt > 0.97) lt = 0.97; else if (lt < 0.03) lt = 0.03;
+    const lUse = l + (lt - l) * f;
+    const sat = th[1] * (0.55 + 0.45 * f);
+    const c2 = hueSatToRgb(th[0], sat, lUse);
+    const fv = al / 255;
+    out[pi] = r + (c2[0] - r) * fv;
+    out[pi + 1] = g + (c2[1] - g) * fv;
+    out[pi + 2] = b + (c2[2] - b) * fv;
   }
   const cv = $('#photoCanvas');
   if (cv) {

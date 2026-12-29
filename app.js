@@ -24,6 +24,20 @@ const T = {
     compareHint: 'שני צבעים זה מול זה. הקישו על משבצת כדי לבחור צבע.',
     chooseColour: 'בחירת צבע', pick: 'בחירה', clear: 'ניקוי',
     roomHint: 'תרשים חדר שטוח. הקישו על משטח או על שורה כדי לשייך צבע. זהו תרשים, לא הדמיה.',
+    navPhoto: 'תמונה',
+    photoHint: 'צלמו חדר או בחרו תמונה, הקישו על משטח, והחליפו את הצבע. הגוון והרוויה מוחלפים והצל נשאר. תצוגה מקדימה בלבד, לא התחייבות להתאמת צבע.',
+    photoChoose: 'בחירת תמונה',
+    photoReset: 'איפוס אזורים',
+    photoPrivate: 'התמונה נשארת במכשיר: אין העלאה, אין שרת, ועובד גם בלי קשר.',
+    photoTol: 'סבילות צבע',
+    photoUndo: 'ביטול הקשה',
+    photoRegions: 'אזורים: {n}',
+    photoActive: 'משטח פעיל: {k}. הקישו על התמונה כדי להוסיף אזור.',
+    photoNeedColour: 'למשטח {k} עדיין אין צבע. בחרו צבע, ואז הקישו על התמונה.',
+    photoNoPhoto: 'בחרו תמונה כדי להתחיל.',
+    photoLoadErr: 'לא הצלחתי לקרוא את התמונה. נסו תמונה אחרת.',
+    photoNote: 'המילוי נעצר היכן שהצבע משתנה. הוא עלול לגלוש על קו צל, על וילון או על רהיט סמוך: בטלו את ההקשה, הקישו נקודה אחרת, או הנמיכו את הסבילות.',
+    photoScaled: 'התמונה הוקטנה ל-{w}×{h} לצורך מהירות.',
     paletteNamePh: 'שם הפלטה', savePalette: 'שמירת פלטה',
     saved: 'הפלטה נשמרה.', savedEmpty: 'הפלטה נשמרה, אך אין בה צבעים עדיין.',
     palettesHint: 'פלטות שמורות במכשיר. טעינה מחזירה את הצבעים לחדר.',
@@ -79,7 +93,8 @@ const T = {
     aboutLimitsList: [
       'לא מחשב שטחים מפורטים כמו פתחים לא מלבניים, נישות או עמודים.',
       'לא מחליף את הדף הטכני ולא את ייעוץ החנות.',
-      'לא מבטיח שהצבע על המסך זהה לצבע בפועל.'
+      'לא מבטיח שהצבע על המסך זהה לצבע בפועל.',
+      'במצב תמונה ההחלפה היא תצוגה מקדימה: הגוון והרוויה מוחלפים והבהירות נשמרת, אבל המצלמה כבר שינתה את צבע הקיר, והמילוי עלול לגלוש על קו צל או על רהיט סמוך.'
     ],
     aboutAffil: 'כלי עצמאי ולא רשמי. לא הופק, לא אושר ולא בחסות טמבור. אין באתר לוגו של טמבור ולא נטען קשר כזה.',
     aboutUnverified: 'מספרים שאינם מהדף הטכני מסומנים בממשק כלא מאומתים, ואפשר לעקוף את הכיסוי לכל מוצר.',
@@ -102,6 +117,20 @@ const T = {
     compareHint: 'Two colours side by side. Tap a slot to pick a colour.',
     chooseColour: 'Choose a colour', pick: 'Pick', clear: 'Clear',
     roomHint: 'A flat room diagram. Tap a surface or a row to assign a colour. This is a diagram, not a simulation.',
+    navPhoto: 'Photo',
+    photoHint: 'Photograph a room or pick a photo, tap a surface, and swap the colour. Hue and saturation are replaced and the shading stays. A preview, not a promise that the paint will match.',
+    photoChoose: 'Choose a photo',
+    photoReset: 'Reset regions',
+    photoPrivate: 'The photo stays on the device: no upload, no server, and it works with no signal.',
+    photoTol: 'Colour tolerance',
+    photoUndo: 'Undo tap',
+    photoRegions: 'Regions: {n}',
+    photoActive: 'Active surface: {k}. Tap the photo to add a region.',
+    photoNeedColour: 'The {k} surface has no colour yet. Pick a colour, then tap the photo.',
+    photoNoPhoto: 'Choose a photo to start.',
+    photoLoadErr: 'I could not read that photo. Try another one.',
+    photoNote: 'The fill stops where the colour changes. It can bleed across a shadow line, a curtain or nearby furniture: undo the tap, tap a different spot, or lower the tolerance.',
+    photoScaled: 'The photo was scaled to {w}×{h} for speed.',
     paletteNamePh: 'Palette name', savePalette: 'Save palette',
     saved: 'Palette saved.', savedEmpty: 'Palette saved, but it has no colours yet.',
     palettesHint: 'Palettes are stored on this device. Loading one puts its colours back in the room.',
@@ -157,7 +186,8 @@ const T = {
     aboutLimitsList: [
       'It does not model irregular openings, alcoves or pillars.',
       'It does not replace the technical sheet or the advice at the shop.',
-      'It does not promise that a screen colour matches the paint.'
+      'It does not promise that a screen colour matches the paint.',
+      'In photo mode the swap is a preview: hue and saturation are replaced and lightness is kept, but the camera has already changed the wall colour, and the fill can bleed across a shadow line or nearby furniture.'
     ],
     aboutAffil: 'An independent, unofficial tool. Not made, approved or endorsed by Tambour. It carries no Tambour logo and claims no connection.',
     aboutUnverified: 'Any figure that does not come from a technical sheet is marked unverified in the interface, and coverage can be overridden per product.',
@@ -184,6 +214,7 @@ let S = {
   view: 'colours',
   compare: { a: '', b: '' },
   room: { walls: '', doorWall: '', door: '', ceiling: '', trim: '' },
+  photo: { active: 'walls', colours: { walls: '', doorWall: '', door: '', ceiling: '', trim: '' } },
   calc: Object.assign({}, DEFAULT_CALC)
 };
 let palettes = [];
@@ -214,12 +245,16 @@ function loadState() {
       if (o.lang === 'he' || o.lang === 'en') S.lang = o.lang;
       if (o.compare && typeof o.compare === 'object') S.compare = { a: o.compare.a || '', b: o.compare.b || '' };
       if (o.room && typeof o.room === 'object') SURFACES.forEach(k => { S.room[k] = o.room[k] || ''; });
+      if (o.photo && typeof o.photo === 'object') {
+        if (SURFACES.indexOf(o.photo.active) >= 0) S.photo.active = o.photo.active;
+        if (o.photo.colours && typeof o.photo.colours === 'object') SURFACES.forEach(k => { S.photo.colours[k] = o.photo.colours[k] || ''; });
+      }
       if (o.calc && typeof o.calc === 'object') S.calc = Object.assign({}, DEFAULT_CALC, o.calc);
     }
   } catch (e) { /* ignore corrupt state */ }
 }
 function saveState() {
-  try { localStorage.setItem(LS_KEY, JSON.stringify({ lang: S.lang, compare: S.compare, room: S.room, calc: S.calc })); }
+  try { localStorage.setItem(LS_KEY, JSON.stringify({ lang: S.lang, compare: S.compare, room: S.room, photo: S.photo, calc: S.calc })); }
   catch (e) { /* storage full or blocked */ }
 }
 function loadPalettes() {
@@ -256,6 +291,7 @@ function setView(name) {
   });
   window.scrollTo(0, 0);
   if (name === 'room') renderRoom();
+  if (name === 'photo') renderPhoto();
   if (name === 'compare') renderCompare();
   if (name === 'palettes') renderPalettes();
   if (name === 'calc') renderCalc();
@@ -266,6 +302,7 @@ function renderAll() {
   if (S.view === 'colours') renderResults($('#q').value);
   if (S.view === 'compare') renderCompare();
   if (S.view === 'room') renderRoom();
+  if (S.view === 'photo') renderPhoto();
   if (S.view === 'calc') renderCalc();
   if (S.view === 'palettes') renderPalettes();
   if (S.view === 'about') renderAbout();
@@ -540,6 +577,447 @@ function pickSurface(key) {
   openPicker(t(key), code => {
     S.room[key] = code; saveState(); closeModal(); renderRoom();
   });
+}
+
+/* ---------------- photo recolour ---------------- */
+const PHOTO_MAX = 900;                 // working resolution, longest side
+const PH = {
+  W: 0, H: 0, ready: false,
+  base: null, out: null, idx: null, ac: null,
+  surf: {}, stack: null, edge: null, edgeMax: 24, undo: [], tol: 26, name: ''
+};
+
+function hexRgb(hx) {
+  const s = String(hx || '').replace('#', '');
+  if (s.length !== 6) return null;
+  const n = parseInt(s, 16);
+  if (!isFinite(n)) return null;
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+
+function rgbToHueSat(r, g, b) {
+  r /= 255; g /= 255; b /= 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn;
+  let h = 0;
+  if (d) {
+    if (mx === r) h = ((g - b) / d) % 6;
+    else if (mx === g) h = (b - r) / d + 2;
+    else h = (r - g) / d + 4;
+    h *= 60;
+    if (h < 0) h += 360;
+  }
+  const l = (mx + mn) / 2;
+  const den = 1 - Math.abs(2 * l - 1);
+  const s = d && den > 0.0001 ? Math.min(1, d / den) : 0;
+  return [h, s];
+}
+
+function hueSatToRgb(h, s, l) {
+  const c = (1 - Math.abs(2 * l - 1)) * s;
+  const hp = ((h % 360) + 360) % 360 / 60;
+  const x = c * (1 - Math.abs((hp % 2) - 1));
+  let r = 0, g = 0, b = 0;
+  if (hp < 1) { r = c; g = x; }
+  else if (hp < 2) { r = x; g = c; }
+  else if (hp < 3) { g = c; b = x; }
+  else if (hp < 4) { g = x; b = c; }
+  else if (hp < 5) { r = x; b = c; }
+  else { r = c; b = x; }
+  const m = l - c / 2;
+  return [(r + m) * 255, (g + m) * 255, (b + m) * 255];
+}
+
+function photoAllocate() {
+  const N = PH.W * PH.H;
+  PH.idx = new Uint8Array(N);
+  PH.ac = new Uint8Array(N);
+  PH.stack = new Int32Array(N);
+  PH.out = new ImageData(PH.W, PH.H);
+  PH.edge = photoEdgeMap();
+  PH.surf = {};
+  SURFACES.forEach(k => {
+    PH.surf[k] = { seeds: [], mask: new Uint8Array(N), alpha: new Uint8Array(N), tmp: new Uint8Array(N) };
+  });
+}
+
+/* A gradient map of the photo, so the fill stops at a real edge (a corner, a
+   frame, a piece of furniture) instead of walking through it. */
+function photoEdgeMap() {
+  const W = PH.W, H = PH.H, N = W * H, b = PH.base;
+  const lum = new Uint8Array(N);
+  for (let p = 0, i = 0; p < N; p++, i += 4) {
+    lum[p] = (b[i] * 77 + b[i + 1] * 150 + b[i + 2] * 29) >> 8;
+  }
+  const edge = new Uint8Array(N);
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const p = row + x;
+      const xl = x > 0 ? lum[p - 1] : lum[p], xr = x < W - 1 ? lum[p + 1] : lum[p];
+      const yu = y > 0 ? lum[p - W] : lum[p], yd = y < H - 1 ? lum[p + W] : lum[p];
+      const g = Math.abs(xr - xl) + Math.abs(yd - yu);
+      edge[p] = g > 255 ? 255 : g;
+    }
+  }
+  return edge;
+}
+
+/* Seeded region fill. Two limits keep it on one surface: each step may differ
+   from the pixel it came from by only about half the tolerance, so a smooth
+   shading gradient is followed but a real edge stops it, and no pixel may sit
+   more than 1.8x the tolerance from the seed, so the fill cannot drift across
+   the photo. */
+function photoFill(k, seed) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const base = PH.base, W = PH.W, H = PH.H, mask = s.mask, stack = PH.stack;
+  const start = seed.y * W + seed.x;
+  if (mask[start]) return;
+  const tol = PH.tol, cap = tol * 1.25, cap2 = cap * cap;
+  const step = Math.max(8, Math.min(20, Math.round(tol * 0.45))), step2 = step * step;
+  const si = start * 4;
+  const sr = base[si], sg = base[si + 1], sb = base[si + 2];
+  let sp = 0;
+  mask[start] = 255; stack[sp++] = start;
+  while (sp) {
+    const p = stack[--sp], pi = p * 4;
+    const r = base[pi], g = base[pi + 1], b = base[pi + 2];
+    const x = p % W;
+    for (let n = 0; n < 4; n++) {
+      let q;
+      if (n === 0) { if (x === 0) continue; q = p - 1; }
+      else if (n === 1) { if (x === W - 1) continue; q = p + 1; }
+      else if (n === 2) { if (p < W) continue; q = p - W; }
+      else { if (p >= W * (H - 1)) continue; q = p + W; }
+      if (mask[q]) continue;
+      const qi = q * 4;
+      const d1 = base[qi] - r, d2 = base[qi + 1] - g, d3 = base[qi + 2] - b;
+      if (d1 * d1 + d2 * d2 + d3 * d3 > step2) continue;
+      if (PH.edge[q] > PH.edgeMax) continue;
+      const e1 = base[qi] - sr, e2 = base[qi + 1] - sg, e3 = base[qi + 2] - sb;
+      if (e1 * e1 + e2 * e2 + e3 * e3 > cap2) continue;
+      mask[q] = 255; stack[sp++] = q;
+    }
+  }
+}
+
+/* Two rounds of a 1-4-6-4-1 blur on the mask: the interior stays opaque and
+   the boundary fades over about three pixels, so the edge is not a staircase. */
+function photoFeather(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, m = s.mask, a = s.alpha, t = s.tmp;
+  const pass = (src, dst) => {
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const i = row + x;
+        const l1 = x > 0 ? src[i - 1] : src[i], l2 = x > 1 ? src[i - 2] : l1;
+        const r1 = x < W - 1 ? src[i + 1] : src[i], r2 = x < W - 2 ? src[i + 2] : r1;
+        dst[i] = (l2 + 4 * l1 + 6 * src[i] + 4 * r1 + r2) >> 4;
+      }
+    }
+    for (let y = 0; y < H; y++) {
+      const row = y * W;
+      for (let x = 0; x < W; x++) {
+        const i = row + x;
+        const u1 = y > 0 ? dst[i - W] : dst[i], u2 = y > 1 ? dst[i - 2 * W] : u1;
+        const d1 = y < H - 1 ? dst[i + W] : dst[i], d2 = y < H - 2 ? dst[i + 2 * W] : d1;
+        src[i] = (u2 + 4 * u1 + 6 * dst[i] + 4 * d1 + d2) >> 4;
+      }
+    }
+  };
+  a.set(m);
+  pass(a, t);
+  pass(a, t);
+}
+
+/* A light despeckle before feathering: isolated pixels and pinholes along the
+   boundary are what make a fill look ragged. */
+function photoDespeckle(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  const W = PH.W, H = PH.H, m = s.mask, t = s.tmp;
+  for (let y = 0; y < H; y++) {
+    const row = y * W;
+    for (let x = 0; x < W; x++) {
+      const p = row + x;
+      const up = y > 0, dn = y < H - 1, lf = x > 0, rt = x < W - 1;
+      let n = 0;
+      if (lf && m[p - 1]) n++;
+      if (rt && m[p + 1]) n++;
+      if (up && m[p - W]) n++;
+      if (dn && m[p + W]) n++;
+      if (lf && up && m[p - W - 1]) n++;
+      if (rt && up && m[p - W + 1]) n++;
+      if (lf && dn && m[p + W - 1]) n++;
+      if (rt && dn && m[p + W + 1]) n++;
+      t[p] = m[p] ? (n >= 3 ? 255 : 0) : (n >= 6 ? 255 : 0);
+    }
+  }
+  m.set(t);
+}
+
+function photoRebuild(k) {
+  const s = PH.surf[k];
+  if (!s) return;
+  s.mask.fill(0);
+  for (let i = 0; i < s.seeds.length; i++) photoFill(k, s.seeds[i]);
+  photoDespeckle(k);
+  photoFeather(k);
+}
+
+/* Hue and saturation come from the Tambour colour; lightness stays the photo's,
+   so shading and shadows survive. */
+function photoComposite() {
+  if (!PH.ready) return;
+  const W = PH.W, H = PH.H, N = W * H, base = PH.base, out = PH.out.data;
+  out.set(base);
+  const idx = PH.idx, ac = PH.ac;
+  idx.fill(0); ac.fill(0);
+  const tgt = [];
+  for (let i = 0; i < SURFACES.length; i++) {
+    const key = SURFACES[i];
+    const c = byCode(S.photo.colours[key]);
+    const rgb = c && c.hx ? hexRgb(c.hx) : null;
+    tgt[i + 1] = rgb ? rgbToHueSat(rgb[0], rgb[1], rgb[2]) : null;
+    if (!rgb) continue;
+    const s = PH.surf[key];
+    if (!s) continue;
+    const a = s.alpha, t = i + 1;
+    for (let p = 0; p < N; p++) { const v = a[p]; if (v >= ac[p] && v) { ac[p] = v; idx[p] = t; } }
+  }
+  for (let p = 0; p < N; p++) {
+    const al = ac[p];
+    if (!al) continue;
+    const th = tgt[idx[p]];
+    if (!th) continue;
+    const pi = p * 4;
+    const r = base[pi], g = base[pi + 1], b = base[pi + 2];
+    const l = (Math.max(r, g, b) + Math.min(r, g, b)) / 510;
+    const c2 = hueSatToRgb(th[0], th[1], l);
+    const f = al / 255;
+    out[pi] = r + (c2[0] - r) * f;
+    out[pi + 1] = g + (c2[1] - g) * f;
+    out[pi + 2] = b + (c2[2] - b) * f;
+  }
+  const cv = $('#photoCanvas');
+  if (cv) {
+    if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
+    cv.getContext('2d').putImageData(PH.out, 0, 0);
+  }
+}
+
+function photoLoad(file) {
+  if (!file) return;
+  const fail = () => { const el = $('#photoStatus'); if (el) el.textContent = t('photoLoadErr'); };
+  const use = img => {
+    const iw = img.width || img.naturalWidth, ih = img.height || img.naturalHeight;
+    if (!iw || !ih) return fail();
+    const scale = Math.min(1, PHOTO_MAX / Math.max(iw, ih));
+    const W = Math.max(1, Math.round(iw * scale));
+    const H = Math.max(1, Math.round(ih * scale));
+    const off = document.createElement('canvas');
+    off.width = W; off.height = H;
+    const ctx = off.getContext('2d');
+    ctx.drawImage(img, 0, 0, W, H);
+    let data;
+    try { data = ctx.getImageData(0, 0, W, H); } catch (e) { return fail(); }
+    PH.W = W; PH.H = H;
+    PH.base = new Uint8ClampedArray(data.data);
+    PH.undo = [];
+    photoAllocate();
+    PH.ready = true;
+    PH.name = file.name || '';
+    const stage = $('#photoStage'), tools = $('#photoTools');
+    if (stage) stage.hidden = false;
+    if (tools) tools.hidden = false;
+    photoComposite();
+    renderPhotoSurfaces();
+    photoStatus(scale < 1 ? t('photoScaled', { w: W, h: H }) : '');
+  };
+  if (window.createImageBitmap) {
+    createImageBitmap(file, { imageOrientation: 'from-image' }).then(use).catch(() => {
+      const img = new Image();
+      img.onload = () => use(img);
+      img.onerror = fail;
+      img.src = URL.createObjectURL(file);
+    });
+  } else {
+    const img = new Image();
+    img.onload = () => use(img);
+    img.onerror = fail;
+    img.src = URL.createObjectURL(file);
+  }
+}
+
+function photoPointToPixel(clientX, clientY) {
+  const cv = $('#photoCanvas');
+  if (!cv || !PH.ready) return null;
+  const r = cv.getBoundingClientRect();
+  if (!r.width || !r.height) return null;
+  const x = Math.floor((clientX - r.left) / r.width * PH.W);
+  const y = Math.floor((clientY - r.top) / r.height * PH.H);
+  if (x < 0 || y < 0 || x >= PH.W || y >= PH.H) return null;
+  return { x: x, y: y };
+}
+
+function photoAddSeed(k, x, y) {
+  const s = PH.surf[k];
+  if (!s) return false;
+  s.seeds.push({ x: x, y: y });
+  return true;
+}
+
+/* One tap is one region; dragging sweeps a run of seeds so a shaded wall can be
+   covered in a single gesture. A whole gesture is one undo step. */
+function photoDown(e) {
+  const p = photoPointToPixel(e.clientX, e.clientY);
+  if (!p) return;
+  const k = S.photo.active;
+  PH.drag = { k: k, added: 0, lastX: p.x, lastY: p.y, t: 0 };
+  if (photoAddSeed(k, p.x, p.y)) PH.drag.added++;
+  photoRebuild(k);
+  photoComposite();
+  renderPhotoSurfaces();
+  photoStatus();
+  if (!S.photo.colours[k]) { PH.drag = null; pickPhotoColour(k); return; }
+  try { e.target.setPointerCapture(e.pointerId); } catch (err) { /* no capture */ }
+}
+
+function photoMove(e) {
+  const d = PH.drag;
+  if (!d) return;
+  const p = photoPointToPixel(e.clientX, e.clientY);
+  if (!p) return;
+  const dx = p.x - d.lastX, dy = p.y - d.lastY;
+  if (dx * dx + dy * dy < 36) return;
+  d.lastX = p.x; d.lastY = p.y;
+  if (!photoAddSeed(d.k, p.x, p.y)) return;
+  d.added++;
+  const now = performance.now();
+  if (now - d.t > 110) { d.t = now; photoRebuild(d.k); photoComposite(); }
+}
+
+function photoUp() {
+  const d = PH.drag;
+  PH.drag = null;
+  if (!d || !d.added) return;
+  PH.undo.push({ k: d.k, n: d.added });
+  photoRebuild(d.k);
+  photoComposite();
+  renderPhotoSurfaces();
+  photoStatus();
+}
+
+function photoUndoLast() {
+  const u = PH.undo.pop();
+  if (!u || !PH.surf[u.k]) return;
+  const s = PH.surf[u.k];
+  s.seeds.length = Math.max(0, s.seeds.length - (u.n || 1));
+  photoRebuild(u.k);
+  photoComposite();
+  renderPhotoSurfaces();
+  photoStatus();
+}
+
+function photoClearAll() {
+  if (!PH.ready) return;
+  SURFACES.forEach(k => {
+    const s = PH.surf[k];
+    if (!s) return;
+    s.seeds = [];
+    s.mask.fill(0);
+    s.alpha.fill(0);
+  });
+  PH.undo = [];
+  photoComposite();
+  renderPhotoSurfaces();
+  photoStatus();
+}
+
+function pickPhotoColour(k) {
+  S.photo.active = k;
+  saveState();
+  renderPhotoSurfaces();
+  openPicker(t(k), code => {
+    S.photo.colours[k] = code;
+    saveState();
+    closeModal();
+    photoRebuild(k);
+    photoComposite();
+    renderPhotoSurfaces();
+    photoStatus();
+  });
+}
+
+function renderPhotoSurfaces() {
+  const box = $('#photoSurfaceList');
+  if (!box) return;
+  box.innerHTML = SURFACES.map((k, i) => {
+    const code = S.photo.colours[k];
+    const c = code ? byCode(code) : null;
+    const on = S.photo.active === k;
+    const sw = c && c.hx
+      ? 'style="background:' + c.hx + '"'
+      : 'style="background:repeating-linear-gradient(45deg,#f2efe9,#f2efe9 6px,#e6e1d8 6px,#e6e1d8 12px)"';
+    const n = PH.surf[k] ? PH.surf[k].seeds.length : 0;
+    const l1 = '<span class="l1">' + esc(t(k)) + (c ? '<span class="code">' + esc(c.c) + '</span>' : '') + '</span>';
+    const l2 = c
+      ? '<span class="l2" dir="ltr">' + esc(c.en) + (c.hx ? '' : ' · ' + esc(t('noColourData'))) + '</span>'
+      : '<span class="l2 none">' + esc(t('noColour')) + '</span>';
+    const reg = n ? '<span class="l2 regions">' + esc(t('photoRegions', { n: n })) + '</span>' : '';
+    return '<div class="srow photo-row' + (on ? ' active' : '') + '" data-photo-row="' + k + '">' +
+      '<span class="snum">' + (i + 1) + '</span>' +
+      '<span class="ssw" ' + sw + '></span>' +
+      '<span class="smeta">' + l1 + l2 + reg + '</span>' +
+      '<span class="sbtns"><button class="btn small" type="button" data-photo-pick="' + k + '">' + esc(t('pick')) + '</button>' +
+      (c ? '<button class="btn small" type="button" data-photo-clear="' + k + '" aria-label="' + esc(t('clear')) + '">✕</button>' : '') +
+      '</span></div>';
+  }).join('');
+
+  $$('[data-photo-row]').forEach(el => el.addEventListener('click', () => {
+    S.photo.active = el.dataset.photoRow;
+    saveState();
+    renderPhotoSurfaces();
+    photoStatus();
+  }));
+  $$('[data-photo-pick]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    pickPhotoColour(b.dataset.photoPick);
+  }));
+  $$('[data-photo-clear]').forEach(b => b.addEventListener('click', e => {
+    e.stopPropagation();
+    const k = b.dataset.photoClear;
+    S.photo.colours[k] = '';
+    saveState();
+    const s = PH.surf[k];
+    if (s) { s.seeds = []; s.mask.fill(0); s.alpha.fill(0); }
+    PH.undo = PH.undo.filter(u => u.k !== k);
+    photoComposite();
+    renderPhotoSurfaces();
+    photoStatus();
+  }));
+}
+
+function photoStatus(extra) {
+  const el = $('#photoStatus');
+  if (!el) return;
+  if (!PH.ready) { el.textContent = t('photoNoPhoto'); return; }
+  const k = S.photo.active;
+  const base = S.photo.colours[k]
+    ? t('photoActive', { k: t(k) })
+    : t('photoNeedColour', { k: t(k) });
+  el.textContent = extra ? base + ' ' + extra : base;
+}
+
+function renderPhoto() {
+  const stage = $('#photoStage'), tools = $('#photoTools');
+  if (stage) stage.hidden = !PH.ready;
+  if (tools) tools.hidden = !PH.ready;
+  renderPhotoSurfaces();
+  photoStatus();
+  if (PH.ready) photoComposite();
 }
 
 /* ---------------- palettes ---------------- */
@@ -850,7 +1328,7 @@ function renderAbout() {
     '<p>' + esc(t('aboutAffil')) + '</p>' +
     '<p>' + esc(t('disclaimerShort')) + '</p>' +
     '<p>' + esc(t('aboutInstall')) + '</p>' +
-    '<p class="meta">' + esc(t('version')) + ' 1.0 · ' + esc(DATA_DATE) + ' · ' + DATA.colours.length + ' colours · ' + DATA.products.length + ' products</p>';
+    '<p class="meta">' + esc(t('version')) + ' 1.1 · ' + esc(DATA_DATE) + ' · ' + DATA.colours.length + ' colours · ' + DATA.products.length + ' products</p>';
 }
 
 /* ---------------- init ---------------- */
@@ -872,6 +1350,38 @@ function wire() {
   $('#modal').addEventListener('click', e => { if (e.target === $('#modal')) closeModal(); });
   document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
   $('#savePalette').addEventListener('click', saveCurrentPalette);
+
+  const pf = $('#photoPick');
+  if (pf) pf.addEventListener('click', () => $('#photoFile').click());
+  const pfi = $('#photoFile');
+  if (pfi) pfi.addEventListener('change', e => {
+    const f = e.target.files && e.target.files[0];
+    if (f) photoLoad(f);
+    e.target.value = '';
+  });
+  const pu = $('#photoUndo');
+  if (pu) pu.addEventListener('click', photoUndoLast);
+  const pr = $('#photoReset');
+  if (pr) pr.addEventListener('click', photoClearAll);
+  const pt = $('#photoTol');
+  if (pt) pt.addEventListener('input', e => {
+    PH.tol = parseInt(e.target.value, 10) || 26;
+    const lv = $('#photoTolVal');
+    if (lv) lv.textContent = String(PH.tol);
+    clearTimeout(PH.tolT);
+    PH.tolT = setTimeout(() => {
+      if (!PH.ready) return;
+      SURFACES.forEach(k => { const s = PH.surf[k]; if (s && s.seeds.length) photoRebuild(k); });
+      photoComposite();
+    }, 160);
+  });
+  const pcv = $('#photoCanvas');
+  if (pcv) {
+    pcv.addEventListener('pointerdown', e => { e.preventDefault(); photoDown(e); });
+    pcv.addEventListener('pointermove', e => { if (PH.drag) { e.preventDefault(); photoMove(e); } });
+    pcv.addEventListener('pointerup', e => { e.preventDefault(); photoUp(e); });
+    pcv.addEventListener('pointercancel', () => photoUp());
+  }
 
   const ids = ['cL', 'cW', 'cH', 'cDoors', 'cDoorW', 'cDoorH', 'cWins', 'cWinW', 'cWinH', 'cTrimLen', 'cTrimH', 'cCoats', 'cCanSizes', 'cCovTop', 'cCovPrime'];
   ids.forEach(id => { const el = $('#' + id); if (el) el.addEventListener('input', () => { syncCalcFromDom(); renderCalc(); }); });
